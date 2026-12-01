@@ -1,3 +1,8 @@
+pre-commit:
+  commands:
+    gitleaks:
+      run: scripts/check-staged-secrets.sh
+
 pre-push:
   commands:
     git-secrets:

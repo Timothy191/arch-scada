@@ -77,6 +77,8 @@ snapshot, backup units and `archscada*` wrappers):
 
 - Working branch: `master`
 - Conventional commits: `feat(...)`, `fix(...)`, `docs(...)`, `chore(...)`
+- Install the shared hooks once: `lefthook install`
+- Install [gitleaks](https://github.com/gitleaks/gitleaks#installing) to enable the staged-secret pre-commit check
 - Run `./verify-quality-gates.sh --skip-gui` before pushing
 - Never commit credentials, secrets or `.env*` files
 

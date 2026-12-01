@@ -20,13 +20,24 @@ jobs:
     name: Build & Test
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Scan git configuration for leaked credentials
         run: bash scripts/check-git-secrets.sh
+
+      - name: Scan repository for committed secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -45,6 +56,11 @@ jobs:
 
       - name: Ensure quality-gate and build scripts are executable
         run: chmod +x ./build-all.sh ./verify-quality-gates.sh ./deploy/scripts/create-backup.sh ./deploy/scripts/verify-backup.sh
+
+      - name: Install Playwright for the headless WebGL gate
+        run: npm install --global playwright@1.65.1
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
 
       - name: Run automated quality gates (headless CI)
         run: ./verify-quality-gates.sh --skip-gui

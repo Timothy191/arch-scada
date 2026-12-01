@@ -122,4 +122,5 @@ Custom target directories can be specified with `--prefix <dir>` (default `~/.lo
 ## Git Workflow
 - Working branch: `master`
 - Follow conventional commits: `feat(...)`, `fix(...)`, `docs(...)`, `chore(...)`
+- Install the shared hooks once with `lefthook install`; install `gitleaks` to enable the staged-secret pre-commit check
 - Never commit credentials, secrets, or `.env*` files
