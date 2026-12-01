@@ -12,8 +12,9 @@ ArchScada/ArchScada.Unity/Packages/
 __pycache__/
 # Node modules
 node_modules/
-# Exported GLB models (already covered)
-ArchScada/Assets/3D/Exported/*.glb
+# Editor / agent local settings
+.qoder/
+.claude/settings.local.json
 # Agentsroom and agents
 .agents/
 .agentsroom/
