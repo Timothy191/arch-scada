@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using ArchScada.Desktop.Controls.ThreeD;
 using Xunit;
@@ -20,6 +22,20 @@ public sealed class ThreeDSyncTests
             current = parent.FullName;
         }
         return Path.GetFullPath(Path.Combine([Directory.GetCurrentDirectory(), .. relativeParts]));
+    }
+
+    private static (List<string> Models, int InteractiveNodeCount) LoadAssetsManifest()
+    {
+        var manifestPath = ResolveRepoPath("ArchScada", "Assets", "3D", "assets.manifest.json");
+        Assert.True(File.Exists(manifestPath), $"3D asset manifest not found at {manifestPath}");
+
+        using var document = JsonDocument.Parse(File.ReadAllText(manifestPath));
+        var models = document.RootElement.GetProperty("models").EnumerateArray()
+            .Select(item => item.GetString()!)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+        var interactiveNodeCount = document.RootElement.GetProperty("interactiveNodeCount").GetInt32();
+        return (models, interactiveNodeCount);
     }
 
     [Fact]
@@ -155,10 +171,12 @@ public sealed class ThreeDSyncTests
         var webDir = ResolveRepoPath("ArchScada", "Assets", "3D", "ExportedWeb");
         Assert.True(Directory.Exists(webDir), $"ExportedWeb directory not found at {webDir}");
 
-        var masterNames = Directory.GetFiles(masterDir, "*.glb").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToList();
+        var (manifestModels, _) = LoadAssetsManifest();
+        var masterNames = Directory.GetFiles(masterDir, "*.glb").Select(path => Path.GetFileName(path)!).OrderBy(n => n, StringComparer.Ordinal).ToList();
         var webFiles = Directory.GetFiles(webDir, "*.glb").OrderBy(n => n, StringComparer.Ordinal).ToList();
-        Assert.Equal(22, webFiles.Count);
-        Assert.Equal(masterNames, webFiles.Select(Path.GetFileName).ToList());
+        Assert.Equal(manifestModels.Count, webFiles.Count);
+        Assert.Equal(manifestModels, masterNames);
+        Assert.Equal(manifestModels, webFiles.Select(path => Path.GetFileName(path)!).ToList());
 
         long total = 0;
         foreach (var file in webFiles)
@@ -175,14 +193,49 @@ public sealed class ThreeDSyncTests
     }
 
     [Fact]
-    public void MasterOpenUsdAssembly_MustExistAndReferenceAll111Nodes()
+    public void OpenUsdStage_InteractiveNodeIds_MustMatchDesktopScene()
+    {
+        var usdPath = ResolveRepoPath("ArchScada", "Assets", "3D", "ArchCoalPlant.usda");
+        var usdIds = Regex.Matches(File.ReadAllText(usdPath), "archscada:nodeId = \"([^\"]+)\"")
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+        var desktopIds = Plant3DSceneData.InteractiveNodes
+            .Select(node => node.Id)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var missingInUsd = desktopIds.Except(usdIds).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        var extraInUsd = usdIds.Except(desktopIds).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        Assert.True(missingInUsd.Count == 0 && extraInUsd.Count == 0,
+            $"Desktop/USD interactive node drift. Missing in USD: [{string.Join(", ", missingInUsd)}]; " +
+            $"USD-only: [{string.Join(", ", extraInUsd)}]");
+    }
+
+    [Fact]
+    public void WebTwin_NodeIds_MustBeASubsetOfDesktopScene()
+    {
+        var htmlPath = ResolveRepoPath("ScadaWeb", "ScadaWeb", "ScadaWeb", "Pages", "DigitalTwin3D.cshtml");
+        var webIds = Regex.Matches(File.ReadAllText(htmlPath), "id: \"([^\"]+)\"")
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+        var desktopIds = Plant3DSceneData.InteractiveNodes
+            .Select(node => node.Id)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var unknown = webIds.Except(desktopIds).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        Assert.True(unknown.Count == 0,
+            $"Web twin references node IDs absent from the desktop scene: [{string.Join(", ", unknown)}]");
+    }
+
+    [Fact]
+    public void MasterOpenUsdAssembly_MustExistAndReferenceAllInteractiveNodes()
     {
         var usdPath = ResolveRepoPath("ArchScada", "Assets", "3D", "ArchCoalPlant.usda");
         Assert.True(File.Exists(usdPath), $"OpenUSD master assembly not found at {usdPath}");
 
         var text = File.ReadAllText(usdPath);
+        var (_, manifestNodeCount) = LoadAssetsManifest();
         var nodes = Plant3DSceneData.InteractiveNodes;
-        Assert.Equal(109, nodes.Count);
+        Assert.Equal(manifestNodeCount, nodes.Count);
 
         var missing = nodes
             .Select(n => n.Id)
@@ -194,8 +247,9 @@ public sealed class ThreeDSyncTests
     [Fact]
     public void ExportedGlbModels_MustAllLoadViaSharpGltfWithValidGeometry()
     {
+        var (manifestModels, _) = LoadAssetsManifest();
         var meshes = Plant3DSceneData.LoadAllGlbMeshes();
-        Assert.True(meshes.Count >= 22, $"Expected at least 22 loaded GLB models, found {meshes.Count}");
+        Assert.True(meshes.Count >= manifestModels.Count, $"Expected at least {manifestModels.Count} loaded GLB models, found {meshes.Count}");
 
         foreach (var (fileName, mesh) in meshes)
         {

@@ -7,8 +7,8 @@ Run with the Pixar ``usd-core`` interpreter of the ``openusd-mcp`` uv tool:
 
 Single source of truth: ``ArchScada.Desktop/Controls/ThreeD/Plant3DSceneData.cs`` (read-only).
 The generator parses the C# node tables (``MachineNodes``, ``Conveyors``, ``SubEquipmentNodes``,
-``PipeRoutes``) so every one of the 111 ``InteractiveNodes`` (18 machines + 11 conveyors +
-71 sub-equipment + 11 process pipes) is authored with the exact world transform used by the
+``PipeRoutes``) so every one of the 109 ``InteractiveNodes`` (18 machines + 11 conveyors +
+69 sub-equipment + 11 process pipes) is authored with the exact world transform used by the
 Desktop OpenGL canvas and the ScadaWeb Three.js twin:
 
 * Y-up, 1 unit = 1 m, right-handed, ``rotateY(+yaw)`` == ``Matrix4x4.CreateRotationY(+yaw)``.

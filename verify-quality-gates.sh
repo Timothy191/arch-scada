@@ -85,19 +85,31 @@ echo
 echo "=== [GATE 3/6] 3D GLB Binary Header & Topology Gate ==="
 python3 - <<'PY'
 import glob
+import json
 import os
 import re
 import struct
 import sys
 
+manifest_path = os.path.join("ArchScada", "Assets", "3D", "assets.manifest.json")
+with open(manifest_path, encoding="utf-8") as f:
+    manifest = json.load(f)
+expected_names = sorted(manifest["models"])
+expected_count = len(expected_names)
+
 export_dir = os.path.join("ArchScada", "Assets", "3D", "Exported")
 glb_paths = sorted(glob.glob(os.path.join(export_dir, "*.glb")))
 
-if len(glb_paths) != 22:
-    print(f"ERROR: Expected 22 .glb files in {export_dir}, found {len(glb_paths)}", file=sys.stderr)
+if len(glb_paths) != expected_count:
+    print(f"ERROR: Expected {expected_count} .glb files from {manifest_path} in {export_dir}, found {len(glb_paths)}", file=sys.stderr)
     sys.exit(1)
 
 exported_names = sorted(os.path.basename(p) for p in glb_paths)
+if exported_names != expected_names:
+    missing = sorted(set(expected_names) - set(exported_names))
+    extra = sorted(set(exported_names) - set(expected_names))
+    print(f"ERROR: {export_dir} does not match {manifest_path}.\n  Missing: {missing}\n  Extra:   {extra}", file=sys.stderr)
+    sys.exit(1)
 
 for path in glb_paths:
     size = os.path.getsize(path)
@@ -121,7 +133,12 @@ with open(os.path.join("ArchScada", "ArchScada.Desktop", "Controls", "ThreeD", "
     desktop_refs = sorted(set(re.findall(r"[A-Za-z0-9_]{4,}\.glb", f.read())))
 
 with open(os.path.join("ScadaWeb", "ScadaWeb", "ScadaWeb", "Pages", "DigitalTwin3D.cshtml"), encoding="utf-8") as f:
-    web_refs = sorted(set(re.findall(r'"([A-Za-z0-9_]+\.glb)"', f.read())))
+    web_html = f.read()
+web_refs = sorted(set(re.findall(r'"([A-Za-z0-9_]+\.glb)"', web_html)))
+web_total_match = re.search(r"const\s+GLB_TOTAL_COUNT\s*=\s*(\d+)\s*;", web_html)
+if not web_total_match or int(web_total_match.group(1)) != expected_count:
+    print(f"ERROR: DigitalTwin3D.cshtml GLB_TOTAL_COUNT does not match {manifest_path} ({expected_count})", file=sys.stderr)
+    sys.exit(1)
 
 if desktop_refs != exported_names:
     print(f"ERROR: Plant3DSceneData.cs GLB mismatch.\n  Expected: {exported_names}\n  Found:    {desktop_refs}", file=sys.stderr)
@@ -132,13 +149,13 @@ if web_refs != exported_names:
     sys.exit(1)
 
 glb_count = len(glb_paths)
-print(f"Verified {glb_count}/22 glTF v2 .glb files (>8 KB) matching Plant3DSceneData.cs and DigitalTwin3D.cshtml.")
+print(f"Verified {glb_count}/{expected_count} glTF v2 .glb files (>8 KB) matching {manifest_path}, Plant3DSceneData.cs and DigitalTwin3D.cshtml.")
 
 # Web tier: Meshopt-compressed GLBs served by ScadaWeb (masters above stay uncompressed for SharpGLTF).
 web_dir = os.path.join("ArchScada", "Assets", "3D", "ExportedWeb")
 web_paths = sorted(glob.glob(os.path.join(web_dir, "*.glb")))
-if sorted(os.path.basename(p) for p in web_paths) != exported_names:
-    print(f"ERROR: {web_dir} must contain the same 22 .glb names as {export_dir} (run deploy/scripts/optimize-web-glbs.sh)", file=sys.stderr)
+if sorted(os.path.basename(p) for p in web_paths) != expected_names:
+    print(f"ERROR: {web_dir} must contain the same {expected_count} .glb names as {export_dir} (run deploy/scripts/optimize-web-glbs.sh)", file=sys.stderr)
     sys.exit(1)
 web_total = 0
 for path in web_paths:
@@ -152,7 +169,7 @@ for path in web_paths:
 if web_total >= 3.5 * 1024 * 1024:
     print(f"ERROR: {web_dir} total {web_total} bytes >= 3.5 MiB", file=sys.stderr)
     sys.exit(1)
-print(f"Verified {len(web_paths)}/22 Meshopt web-tier glTF v2 .glb files, total {web_total / 1048576:.2f} MiB (< 3.5 MiB).")
+print(f"Verified {len(web_paths)}/{expected_count} Meshopt web-tier glTF v2 .glb files, total {web_total / 1048576:.2f} MiB (< 3.5 MiB).")
 PY
 if [[ -f "./deploy/scripts/shader_polyhaven_mcp.py" ]]; then
   MCP_PY="${BLENDER_MCP_PYTHON:-$HOME/.local/share/uv/tools/blender-mcp/bin/python}"
@@ -218,6 +235,7 @@ echo "[GATE 4/6] Backup & Tamper-Evident Audit Self-Test Gate PASS"
 # ==============================================================================
 echo
 echo "=== [GATE 5/6] ScadaWeb Read-Only Security & /DigitalTwin3D HTTP Gate ==="
+EXPECTED_GLB_COUNT="$(python3 -c 'import json; print(len(json.load(open("ArchScada/Assets/3D/assets.manifest.json"))["models"]))')"
 python3 - <<'PY'
 import json, os, re, subprocess, tempfile
 html = open("ScadaWeb/ScadaWeb/ScadaWeb/Pages/DigitalTwin3D.cshtml", encoding="utf-8").read()
@@ -291,9 +309,9 @@ for GLB_NAME in $(cd ArchScada/Assets/3D/ExportedWeb && ls *.glb); do
   rm -f "$GLB_TMP"
   GLB_COUNT=$((GLB_COUNT + 1))
 done
-[[ "$GLB_COUNT" -eq 22 ]] || { echo "ERROR: expected 22 /models3d GLB endpoints, checked ${GLB_COUNT}" >&2; exit 1; }
+[[ "$GLB_COUNT" -eq "$EXPECTED_GLB_COUNT" ]] || { echo "ERROR: expected ${EXPECTED_GLB_COUNT} /models3d GLB endpoints, checked ${GLB_COUNT}" >&2; exit 1; }
 [[ "$WEB_TOTAL_BYTES" -lt 3500000 ]] || { echo "ERROR: /models3d GLB transfer total ${WEB_TOTAL_BYTES} bytes >= 3500000" >&2; exit 1; }
-echo "Verified ${GLB_COUNT}/22 /models3d/*.glb endpoints (HTTP 200, glTF header), total ${WEB_TOTAL_BYTES} bytes (< 3500000)."
+echo "Verified ${GLB_COUNT}/${EXPECTED_GLB_COUNT} /models3d/*.glb endpoints (HTTP 200, glTF header), total ${WEB_TOTAL_BYTES} bytes (< 3500000)."
 
 # Headless browser WebGL render assertion (SwiftShader software GL): page loads, no crash,
 # 3D canvas initialises and the 2D fallback banner stays hidden.
@@ -303,7 +321,7 @@ for CAND in "${ARCHSCADA_GATE5_BROWSER:-}" chromium google-chrome-stable google-
 done
 PW_ROOT="$(npm root -g 2>/dev/null || true)"
 if [[ -n "$BROWSER_BIN" && -d "$PW_ROOT/playwright" ]]; then
-  GATE5_URL="${WEB_URL}/DigitalTwin3D" GATE5_BROWSER_BIN="$BROWSER_BIN" NODE_PATH="$PW_ROOT" timeout 40 node - <<'JS'
+  GATE5_URL="${WEB_URL}/DigitalTwin3D" GATE5_BROWSER_BIN="$BROWSER_BIN" GATE5_EXPECTED_GLBS="$EXPECTED_GLB_COUNT" NODE_PATH="$PW_ROOT" timeout 40 node - <<'JS'
 const { chromium } = require("playwright");
 (async () => {
   const errors = [];
@@ -318,13 +336,14 @@ const { chromium } = require("playwright");
     page.on("crash", () => errors.push("page crashed"));
     const resp = await page.goto(process.env.GATE5_URL, { waitUntil: "domcontentloaded", timeout: 15000 });
     if (!resp || resp.status() !== 200) throw new Error("HTTP " + (resp && resp.status()));
-    await page.waitForFunction(() => {
+    const expectedKpi = process.env.GATE5_EXPECTED_GLBS + "/" + process.env.GATE5_EXPECTED_GLBS;
+    await page.waitForFunction((expected) => {
       const c = document.querySelector("#viewport-wrap canvas:not(#fallback-canvas)");
       const banner = document.getElementById("offline-banner");
       const kpiGlb = document.getElementById("kpi-glb");
       const fb = banner && getComputedStyle(banner).display === "block";
-      return fb || (c && c.width > 0 && c.height > 0 && typeof window.__applyPreset === "function" && kpiGlb && kpiGlb.textContent === "22/22");
-    }, null, { timeout: 25000 });
+      return fb || (c && c.width > 0 && c.height > 0 && typeof window.__applyPreset === "function" && kpiGlb && kpiGlb.textContent === expected);
+    }, expectedKpi, { timeout: 25000 });
     const state = await page.evaluate(() => {
       const c = document.querySelector("#viewport-wrap canvas:not(#fallback-canvas)");
       const banner = document.getElementById("offline-banner");
@@ -337,7 +356,7 @@ const { chromium } = require("playwright");
       };
     });
     if (state.bannerDisplay !== "none") throw new Error("#offline-banner visible (WebGL init failed): " + JSON.stringify(state));
-    if (!state.canvas || !state.presetApi || state.kpiGlb !== "22/22") throw new Error("3D canvas or 22/22 GLBs did not initialise: " + JSON.stringify(state));
+    if (!state.canvas || !state.presetApi || state.kpiGlb !== expectedKpi) throw new Error("3D canvas or " + expectedKpi + " GLBs did not initialise: " + JSON.stringify(state));
     if (errors.length) throw new Error(errors.join("; "));
     console.log("Verified headless WebGL render of /DigitalTwin3D: canvas " + state.canvas.join("x") + ", GLBs " + state.kpiGlb + ", #offline-banner hidden, 0 page errors.");
   } finally {

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "description": "Authoritative 3D asset baseline for Arch SCADA. The Exported/ and ExportedWeb/ tiers must contain exactly these GLB files, and the OpenUSD stage plus desktop/web twins must reference interactiveNodeCount nodes.",
+  "interactiveNodeCount": 109,
+  "usdStage": "ArchCoalPlant.usda",
+  "models": [
+    "central_sizing_screen_ss101.glb",
+    "centrifugal_pump.glb",
+    "centrifuge_dryer_cf501.glb",
+    "conveyor_segment.glb",
+    "desliming_screen_ds201.glb",
+    "dmc_cyclone_dmc301.glb",
+    "double_roll_crusher_drc101.glb",
+    "dust_collector_dc101.glb",
+    "feeder_bin_bn101.glb",
+    "filter_press_fp501.glb",
+    "jaw_crusher_jc101.glb",
+    "magnetic_separator_ms301.glb",
+    "magnetite_tank_tk301.glb",
+    "mcc_substation_mcc101.glb",
+    "pgnaa_analyzer_an601.glb",
+    "stockpile_cone.glb",
+    "surge_bin_bn201.glb",
+    "thickener_tk201.glb",
+    "vibro_feeder_vf101.glb",
+    "wash_plant_module_wp301.glb",
+    "wheel_loader_bucket.glb",
+    "wheel_loader_chassis.glb"
+  ]
+}

@@ -42,6 +42,7 @@ PRECONTEXT_SCRIPT = REPO_ROOT / "deliver_precontext.sh"
 TASK_START_SCRIPT = REPO_ROOT / "task_start.sh"
 EXPORTED_DIR = REPO_ROOT / "ArchScada" / "Assets" / "3D" / "Exported"
 EXPORTED_WEB_DIR = REPO_ROOT / "ArchScada" / "Assets" / "3D" / "ExportedWeb"
+ASSETS_MANIFEST = REPO_ROOT / "ArchScada" / "Assets" / "3D" / "assets.manifest.json"
 MASTER_USDA = REPO_ROOT / "ArchScada" / "Assets" / "3D" / "ArchCoalPlant.usda"
 
 SCHEMA_VERSION = "2.0"
@@ -427,28 +428,39 @@ def validate_specialists(registry: dict[str, Any], mcp: dict[str, Any], memory: 
 
 def validate_environment() -> list[Check]:
     checks: list[Check] = []
-    # The master tier is the baseline; the web tier must mirror it. Gate 3 still
-    # enforces the exact inventory against Plant3DSceneData.cs and DigitalTwin3D.cshtml,
-    # so deriving the count here avoids a second hard-coded number that can drift.
-    master_problems, master_count, master_total = _glb_problems(EXPORTED_DIR)
-    if master_count == 0:
-        master_problems = [*master_problems, "no .glb files found"]
+    # assets.manifest.json is the single source of truth for the 3D baseline.
+    expected_names: list[str] = []
+    manifest_problems: list[str] = []
+    if not ASSETS_MANIFEST.is_file():
+        manifest_problems.append(f"{ASSETS_MANIFEST.relative_to(REPO_ROOT)} is missing")
+    else:
+        try:
+            manifest = json.loads(ASSETS_MANIFEST.read_text(encoding="utf-8"))
+            expected_names = sorted(manifest["models"])
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            manifest_problems.append(f"invalid manifest: {exc}")
+    if not expected_names and not manifest_problems:
+        manifest_problems.append("manifest lists no models")
     checks.append(Check(
-        "assets.Exported",
-        not master_problems,
-        f"{master_count} GLBs, {master_total / 1048576:.2f} MiB"
-        + (f"; {'; '.join(master_problems)}" if master_problems else ""),
+        "assets.manifest",
+        not manifest_problems,
+        f"{len(expected_names)} models" if not manifest_problems else "; ".join(manifest_problems),
     ))
 
-    web_problems, web_count, web_total = _glb_problems(EXPORTED_WEB_DIR)
-    if web_count != master_count:
-        web_problems = [*web_problems, f"expected {master_count} GLBs to match Exported/, found {web_count}"]
-    checks.append(Check(
-        "assets.ExportedWeb",
-        not web_problems,
-        f"{web_count}/{master_count} GLBs, {web_total / 1048576:.2f} MiB"
-        + (f"; {'; '.join(web_problems)}" if web_problems else ""),
-    ))
+    for label, directory in (("Exported", EXPORTED_DIR), ("ExportedWeb", EXPORTED_WEB_DIR)):
+        problems, count, total = _glb_problems(directory)
+        actual_names = sorted(p.name for p in directory.glob("*.glb")) if directory.is_dir() else []
+        if actual_names != expected_names:
+            missing = sorted(set(expected_names) - set(actual_names))
+            extra = sorted(set(actual_names) - set(expected_names))
+            problems = [*problems, f"manifest mismatch (missing={missing}, extra={extra})"]
+        ok = not problems and bool(expected_names)
+        checks.append(Check(
+            f"assets.{label}",
+            ok,
+            f"{count}/{len(expected_names)} GLBs, {total / 1048576:.2f} MiB"
+            + (f"; {'; '.join(problems)}" if problems else ""),
+        ))
     usda_ok = MASTER_USDA.is_file() and MASTER_USDA.stat().st_size >= MIN_USDA_BYTES
     checks.append(Check("assets.ArchCoalPlant.usda", usda_ok,
                         f"{MASTER_USDA.stat().st_size / 1024:.0f} KiB" if MASTER_USDA.is_file() else "missing"))

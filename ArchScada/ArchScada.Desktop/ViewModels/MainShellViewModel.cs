@@ -50,18 +50,18 @@ public partial class MainShellViewModel : ViewModelBase
     public ObservableCollection<EquipmentItem> RomLoadoutEquipment { get; } = new();
     public ObservableCollection<string> Exported3DModels { get; } = new();
 
-    // 111-Node GA Explorer & Linked 3D Sub-Equipment (Equipment & Assets tab)
+    // 109-Node GA Explorer & Linked 3D Sub-Equipment (Equipment & Assets tab)
     public IReadOnlyList<string> AssetCategories { get; } = new[]
     {
-        "All (111)",
+        "All (109)",
         "Machines (18)",
         "Conveyors (11)",
-        "Sub-Equipment (71)",
+        "Sub-Equipment (69)",
         "Process Piping (11)"
     };
 
     [ObservableProperty]
-    public partial string SelectedAssetCategory { get; set; } = "All (111)";
+    public partial string SelectedAssetCategory { get; set; } = "All (109)";
 
     [ObservableProperty]
     public partial string AssetSearchQuery { get; set; } = string.Empty;
