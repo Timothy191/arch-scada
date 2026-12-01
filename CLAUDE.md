@@ -42,6 +42,7 @@ Or target individual test projects:
 dotnet test tests/ArchScada.ControlBoundary.Tests/ArchScada.ControlBoundary.Tests.csproj
 dotnet test tests/ArchScada.CoreIntegration.Tests/ArchScada.CoreIntegration.Tests.csproj
 dotnet test tests/ArchScada.Desktop.Tests/ArchScada.Desktop.Tests.csproj
+dotnet test tests/ArchScada.Integration.Tests/ArchScada.Integration.Tests.csproj
 dotnet test tests/ScadaCommon.Tests/ScadaCommon.Tests.csproj
 ```
 

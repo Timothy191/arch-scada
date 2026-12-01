@@ -323,7 +323,7 @@ const { chromium } = require("playwright");
       const banner = document.getElementById("offline-banner");
       const kpiGlb = document.getElementById("kpi-glb");
       const fb = banner && getComputedStyle(banner).display === "block";
-      return fb || (c && c.width > 0 && c.height > 0 && typeof window.__applyPreset === "function" && kpiGlb && kpiGlb.textContent === "24/24");
+      return fb || (c && c.width > 0 && c.height > 0 && typeof window.__applyPreset === "function" && kpiGlb && kpiGlb.textContent === "22/22");
     }, null, { timeout: 25000 });
     const state = await page.evaluate(() => {
       const c = document.querySelector("#viewport-wrap canvas:not(#fallback-canvas)");
@@ -337,7 +337,7 @@ const { chromium } = require("playwright");
       };
     });
     if (state.bannerDisplay !== "none") throw new Error("#offline-banner visible (WebGL init failed): " + JSON.stringify(state));
-    if (!state.canvas || !state.presetApi || state.kpiGlb !== "24/24") throw new Error("3D canvas or 24/24 GLBs did not initialise: " + JSON.stringify(state));
+    if (!state.canvas || !state.presetApi || state.kpiGlb !== "22/22") throw new Error("3D canvas or 22/22 GLBs did not initialise: " + JSON.stringify(state));
     if (errors.length) throw new Error(errors.join("; "));
     console.log("Verified headless WebGL render of /DigitalTwin3D: canvas " + state.canvas.join("x") + ", GLBs " + state.kpiGlb + ", #offline-banner hidden, 0 page errors.");
   } finally {

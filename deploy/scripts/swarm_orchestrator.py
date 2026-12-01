@@ -52,7 +52,6 @@ REQUIRED_SPECIALIST_FIELDS = (
 )
 EFFORT_TIERS = ("light", "standard", "heavy")
 KNOWN_FACETS = ("git", "tracks", "assets", "openusd", "mcp")
-EXPECTED_GLB_COUNT = 24
 GLB_MAGIC = b"glTF"
 GLB_VERSION = 2
 GLB_HEADER_BYTES = 12
@@ -428,11 +427,28 @@ def validate_specialists(registry: dict[str, Any], mcp: dict[str, Any], memory: 
 
 def validate_environment() -> list[Check]:
     checks: list[Check] = []
-    for label, directory in (("Exported", EXPORTED_DIR), ("ExportedWeb", EXPORTED_WEB_DIR)):
-        problems, count, total = _glb_problems(directory)
-        ok = not problems and count == EXPECTED_GLB_COUNT
-        checks.append(Check(f"assets.{label}", ok,
-                            f"{count}/{EXPECTED_GLB_COUNT} GLBs, {total / 1048576:.2f} MiB" + (f"; {'; '.join(problems)}" if problems else "")))
+    # The master tier is the baseline; the web tier must mirror it. Gate 3 still
+    # enforces the exact inventory against Plant3DSceneData.cs and DigitalTwin3D.cshtml,
+    # so deriving the count here avoids a second hard-coded number that can drift.
+    master_problems, master_count, master_total = _glb_problems(EXPORTED_DIR)
+    if master_count == 0:
+        master_problems = [*master_problems, "no .glb files found"]
+    checks.append(Check(
+        "assets.Exported",
+        not master_problems,
+        f"{master_count} GLBs, {master_total / 1048576:.2f} MiB"
+        + (f"; {'; '.join(master_problems)}" if master_problems else ""),
+    ))
+
+    web_problems, web_count, web_total = _glb_problems(EXPORTED_WEB_DIR)
+    if web_count != master_count:
+        web_problems = [*web_problems, f"expected {master_count} GLBs to match Exported/, found {web_count}"]
+    checks.append(Check(
+        "assets.ExportedWeb",
+        not web_problems,
+        f"{web_count}/{master_count} GLBs, {web_total / 1048576:.2f} MiB"
+        + (f"; {'; '.join(web_problems)}" if web_problems else ""),
+    ))
     usda_ok = MASTER_USDA.is_file() and MASTER_USDA.stat().st_size >= MIN_USDA_BYTES
     checks.append(Check("assets.ArchCoalPlant.usda", usda_ok,
                         f"{MASTER_USDA.stat().st_size / 1024:.0f} KiB" if MASTER_USDA.is_file() else "missing"))

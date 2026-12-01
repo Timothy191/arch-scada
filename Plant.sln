@@ -35,6 +35,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScadaReport", "ScadaReport\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchScada.PlcSimulator", "ArchScada\ArchScada.PlcSimulator\ArchScada.PlcSimulator.csproj", "{E43920F8-352D-4595-9C20-8209D8AB6444}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchScada.Integration.Tests", "tests\ArchScada.Integration.Tests\ArchScada.Integration.Tests.csproj", "{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -189,6 +191,18 @@ Global
 		{E43920F8-352D-4595-9C20-8209D8AB6444}.Release|x64.Build.0 = Release|Any CPU
 		{E43920F8-352D-4595-9C20-8209D8AB6444}.Release|x86.ActiveCfg = Release|Any CPU
 		{E43920F8-352D-4595-9C20-8209D8AB6444}.Release|x86.Build.0 = Release|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Debug|x64.Build.0 = Debug|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Debug|x86.Build.0 = Debug|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Release|x64.ActiveCfg = Release|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Release|x64.Build.0 = Release|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Release|x86.ActiveCfg = Release|Any CPU
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -206,5 +220,6 @@ Global
 		{2FC10BCA-AB6A-41C8-A0DA-962D60180EA5} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{9BE4B769-72B5-4AB6-83F9-BDA809CF23AC} = {532FC83A-D239-4B42-7ADB-AFD7D24E6EF1}
 		{E43920F8-352D-4595-9C20-8209D8AB6444} = {518DB893-699E-73E7-2792-597706053F13}
+		{42A9740C-18FE-4EEF-B0FF-501B8A5F1AE6} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
