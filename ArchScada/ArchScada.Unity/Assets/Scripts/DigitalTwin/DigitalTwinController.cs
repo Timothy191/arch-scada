@@ -1,3 +1,4 @@
+using ArchScada.DigitalTwin.ScadaBridge;
 using UnityEngine;
 
 namespace ArchScada.DigitalTwin
@@ -43,7 +44,7 @@ namespace ArchScada.DigitalTwin
 
         private void Update()
         {
-            if (!ScadaTagBridge.Instance.IsTagDefined(TagName))
+            if (ScadaTagBridge.Instance == null || !ScadaTagBridge.Instance.IsTagDefined(TagName))
                 return;
 
             double raw = ScadaTagBridge.Instance.GetTagValue(TagName);

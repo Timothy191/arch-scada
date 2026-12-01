@@ -42,7 +42,7 @@ namespace Scada.Web.Config
             DefaultCulture = "";
             DefaultTimeZone = "";
             DefaultStartPage = "";
-            EnableCommands = true;
+            EnableCommands = false;
             ShareStats = true;
             MaxLogSize = LogFile.DefaultCapacityMB;
         }

@@ -106,6 +106,8 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    internal bool IsManagedSplash(SplashWindow window) => ReferenceEquals(_splashWindow, window);
+
     public void OnSplashCompleted()
     {
         if (_splashCompleted || _isSplashCaptureMode)
@@ -120,7 +122,10 @@ public partial class App : Application
 
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
         {
-            splash?.Close();
+            if (splash is not null && !splash.IsClosed)
+            {
+                splash.Close();
+            }
             return;
         }
 
@@ -132,18 +137,26 @@ public partial class App : Application
         desktop.MainWindow = _mainWindow;
         _mainWindow?.Show();
 
-        // Then fade out and close the splash.
-        _ = FadeOutSplashAsync(desktop, splash);
+        // Then fade out and close the splash if it is still open.
+        if (splash is not null && !splash.IsClosed)
+        {
+            _ = FadeOutSplashAsync(desktop, splash);
+        }
     }
 
     private async System.Threading.Tasks.Task FadeOutSplashAsync(
         IClassicDesktopStyleApplicationLifetime desktop,
         SplashWindow? splash)
     {
-        if (splash is null || splash.IsAutomatedCaptureMode ||
+        if (splash is null || splash.IsClosed)
+        {
+            return;
+        }
+
+        if (splash.IsAutomatedCaptureMode ||
             splash.Classes.Contains("splash-reduced-motion"))
         {
-            splash?.Close();
+            splash.Close();
             return;
         }
 
@@ -176,7 +189,10 @@ public partial class App : Application
             // Animation may be interrupted if the window closes early; ignore.
         }
 
-        splash.Close();
+        if (!splash.IsClosed)
+        {
+            splash.Close();
+        }
     }
 
     private static string? ParseArgValue(string[]? args, string optionName)

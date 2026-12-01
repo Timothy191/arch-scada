@@ -26,6 +26,7 @@ public sealed class CoalPlantSchemaTests
             "plant_areas",
             "equipment_assets",
             "telemetry_tags",
+            "telemetry_samples",
             "alarm_journal",
             "control_audit_log"
         ];
@@ -46,10 +47,13 @@ public sealed class CoalPlantSchemaTests
         [
             "idx_equipment_assets_area_id",
             "idx_telemetry_tags_equipment_id",
+            "idx_telemetry_samples_timestamp",
+            "idx_telemetry_samples_tag_timestamp",
             "idx_alarm_journal_timestamp",
             "idx_alarm_journal_equipment_id",
             "idx_control_audit_log_timestamp",
-            "idx_control_audit_log_equipment_id"
+            "idx_control_audit_log_equipment_id",
+            "idx_control_audit_log_entry_hash"
         ];
 
         foreach (var indexName in requiredIndexes)
@@ -151,10 +155,35 @@ public sealed class CoalPlantSchemaTests
         Assert.Contains("command_payload", tableSql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("validation_status", tableSql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("execution_status", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("feedback", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ce_rule", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("interlocks", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("communication_quality", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("duration_seconds", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("is_simulated", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secondary_approver_id", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("interlock_bypassed", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("bypass_reason", tableSql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("reason", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("previous_hash", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("entry_hash", tableSql, StringComparison.OrdinalIgnoreCase);
 
         // Verify foreign key
         Assert.Matches(@"(?i)FOREIGN\s+KEY\s*\(\s*equipment_id\s*\)\s*REFERENCES\s+equipment_assets\s*\(\s*equipment_id\s*\)", tableSql);
+    }
+
+    [Fact]
+    public void Schema_TelemetrySamplesTable_DefinesColumnsPrimaryKeyAndForeignKey()
+    {
+        var tableSql = ExtractTableDefinition("telemetry_samples");
+
+        Assert.Contains("tag_id", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("timestamp_utc", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("sample_value", tableSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("quality", tableSql, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Matches(@"(?i)PRIMARY\s+KEY\s*\(\s*tag_id\s*,\s*timestamp_utc\s*\)", tableSql);
+        Assert.Matches(@"(?i)FOREIGN\s+KEY\s*\(\s*tag_id\s*\)\s*REFERENCES\s+telemetry_tags\s*\(\s*tag_id\s*\)", tableSql);
     }
 
     [Fact]

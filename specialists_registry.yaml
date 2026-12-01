@@ -18,7 +18,7 @@
 #                    (git | tracks | assets | openusd | mcp)
 
 schema_version: "2.0"
-updated: "2026-11-26"
+updated: "2026-12-01"
 project: ArchSCADA
 
 global_forbidden_paths:
@@ -50,6 +50,20 @@ specialists:
       - ArchScada/ArchScada.Desktop/ViewLocator.cs
       - ArchScada/ArchScada.Desktop/appsettings.json
       - ArchScada/ArchScada.Desktop/ArchScada.Desktop.csproj
+      - ArchScada/ArchScada.CoreIntegration/
+      - ArchScada/ArchScada.PlcSimulator/
+      - ArchScada/Config/
+      - ArchScada/ArchScada.sln
+      - Plant.sln
+      - global.json
+      - ScadaCommon/
+      - ScadaServer/
+      - ScadaComm/
+      - ScadaAgent/
+      - ScadaAdmin/
+      - ScadaReport/
+      - Projects/
+      - LangPack/
     forbidden_paths:
       - ArchScada/ArchScada.Desktop/Controls/ThreeD/
       - ArchScada/ArchScada.Desktop/Controls/Plant3DViewportControl.cs
@@ -122,6 +136,10 @@ specialists:
       - deploy/scripts/optimize-web-glbs.sh
       - deploy/scripts/shader_polyhaven_mcp.py
       - deploy/scripts/start-blender-mcp-headless.sh
+      - ArchScada/Assets/3D/assets.manifest.json
+      - ArchScada/Assets/3D/package.json
+      - ArchScada/Assets/3D/package-lock.json
+      - ArchScada/ArchScada.Unity/
     forbidden_paths:
       - ArchScada/Assets/3D/ArchCoalPlant.usda
       - deploy/scripts/generate_openusd_plant.py
@@ -157,7 +175,7 @@ specialists:
     effort_tier: standard
     responsibilities:
       - Regenerate ArchCoalPlant.usda whenever Plant3DSceneData.cs changes
-      - Keep 111 interactive nodes, LOD and operatingState variant sets intact
+      - Keep 109 interactive nodes, LOD and operatingState variant sets intact
       - openusd-mcp scene inspection and mesh export checks
     owned_paths:
       - ArchScada/Assets/3D/ArchCoalPlant.usda
@@ -195,6 +213,7 @@ specialists:
       - tests/
       - verify-quality-gates.sh
       - build-all.sh
+      - .github/
     forbidden_paths:
       - tests/ArchScada.ControlBoundary.Tests/
     mcp_servers:
@@ -236,6 +255,9 @@ specialists:
       - task_start.sh
       - deliver_precontext.sh
       - deploy/scripts/swarm_orchestrator.py
+      - VISUAL_STYLE_GUIDE.md
+      - ONBOARDING_INSIGHTS_REPORT.md
+      - ArchScada/BEPUPHYSICS_INTEGRATION.md
     forbidden_paths: []
     mcp_servers:
       - AgentsRoom-MCP
@@ -280,6 +302,14 @@ specialists:
       - deploy/scripts/create-backup.sh
       - deploy/scripts/verify-backup.sh
       - deploy/scripts/provision-postgres.sh
+      - Database/
+      - deploy/docker-compose.historian.yml
+      - deploy/scripts/install-local.sh
+      - deploy/scripts/setup-systemd-user.sh
+      - scripts/
+      - .gitleaks.toml
+      - .lefthook.yml
+      - SECURITY.md
     forbidden_paths: []
     mcp_servers:
       - AgentsRoom-MCP

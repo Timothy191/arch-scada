@@ -17,7 +17,7 @@ orchestration layer for seven production ArchSCADA specialists, alongside the Pr
 1. Registry schema `2.0` with exactly the 7 specialists and all required fields.
 2. Zero overlapping `owned_paths`, except explicit carve-outs (broader owner lists the narrower path in `forbidden_paths`).
 3. Every owned path exists; every referenced MCP server exists in `.mcp.json`; every `memory_refs` id resolves in `memory.md` and every memory (`M-01`..`M-09`) is routed to a specialist.
-4. `Exported/` and `ExportedWeb/` each hold 24 valid `glTF` v2 GLBs; `ArchCoalPlant.usda` exists (> 100 KiB).
+4. `Exported/` and `ExportedWeb/` each hold 22 valid `glTF` v2 GLBs (matching `ArchScada/Assets/3D/assets.manifest.json`); `ArchCoalPlant.usda` exists (> 100 KiB).
 5. Every Conductor track link resolves; `task_start.sh` / `deliver_precontext.sh` pass `bash -n`.
 
 ## Non-goals

@@ -38,6 +38,18 @@ public sealed record ControlCommandRequest
     public bool IsAutomaticTrigger { get; init; }
     public string? TriggerSource { get; init; }
     public DateTimeOffset RequestedAt { get; init; } = DateTimeOffset.UtcNow;
+    public DualControlApproval? DualControlApproval { get; init; }
+    public bool InterlockBypassRequested { get; init; }
+    public string? InterlockBypassReason { get; init; }
+}
+
+public sealed record DualControlApproval
+{
+    public string ApproverOperatorId { get; init; } = string.Empty;
+    public bool ApproverConfirmed { get; init; }
+    public string? Reason { get; init; }
+    public DateTimeOffset ApprovedAt { get; init; } = DateTimeOffset.UtcNow;
+    public IReadOnlyCollection<string> ApproverPermissions { get; init; } = Array.Empty<string>();
 }
 
 public sealed record ControlCommandResult
@@ -86,6 +98,8 @@ public sealed record CauseAndEffectRule
     public string SafeState { get; init; } = string.Empty;
     public IReadOnlyCollection<string> RequiredInterlocks { get; init; } = Array.Empty<string>();
     public bool IsApproved { get; init; } = true;
+    public bool RequiresDualControl { get; init; }
+    public string? SecondaryRequiredPermission { get; init; }
 }
 
 public sealed record ControlAuditEntry
@@ -97,12 +111,16 @@ public sealed record ControlAuditEntry
     public string Equipment { get; init; } = string.Empty;
     public IReadOnlyDictionary<string, object?> Parameters { get; init; } = new Dictionary<string, object?>();
     public string Result { get; init; } = string.Empty;
+    public string ValidationStatus { get; init; } = string.Empty;
     public string? Feedback { get; init; }
     public string? CeRule { get; init; }
     public IReadOnlyCollection<string> Interlocks { get; init; } = Array.Empty<string>();
     public string CommunicationQuality { get; init; } = string.Empty;
     public double DurationSeconds { get; init; }
     public bool Simulated { get; init; }
+    public string? SecondaryApproverId { get; init; }
+    public bool InterlockBypassed { get; init; }
+    public string? BypassReason { get; init; }
     public string? Reason { get; init; }
     public string PreviousHash { get; init; } = string.Empty;
     public string Hash { get; init; } = string.Empty;

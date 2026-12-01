@@ -197,10 +197,88 @@ public sealed class ControlAuditLogger
         return string.IsNullOrWhiteSpace(lastEntry?.Hash) ? "GENESIS" : lastEntry.Hash;
     }
 
-    private static string ComputeHash(ControlAuditEntry entry)
+    public static string ComputeHash(ControlAuditEntry entry)
     {
-        var payload = $"{entry.PreviousHash}|{entry.AuditId}|{entry.Timestamp:O}|{entry.User}|{entry.Command}|{entry.Equipment}|{entry.Result}|{entry.Simulated}|{entry.CeRule}|{entry.Reason}";
+        ArgumentNullException.ThrowIfNull(entry);
+
+        var canonicalParams = CanonicalizeParameters(entry.Parameters);
+        var canonicalInterlocks = entry.Interlocks is null || entry.Interlocks.Count == 0
+            ? string.Empty
+            : string.Join(",", entry.Interlocks.Select(i => i ?? string.Empty));
+        var duration = entry.DurationSeconds.ToString("G17", System.Globalization.CultureInfo.InvariantCulture);
+
+        var payload = string.Join("|",
+            entry.PreviousHash ?? string.Empty,
+            entry.AuditId ?? string.Empty,
+            entry.Timestamp.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            entry.User ?? string.Empty,
+            entry.Command ?? string.Empty,
+            entry.Equipment ?? string.Empty,
+            canonicalParams,
+            entry.ValidationStatus ?? string.Empty,
+            entry.Result ?? string.Empty,
+            entry.Feedback ?? string.Empty,
+            entry.CeRule ?? string.Empty,
+            canonicalInterlocks,
+            entry.CommunicationQuality ?? string.Empty,
+            duration,
+            entry.Simulated.ToString(),
+            entry.SecondaryApproverId ?? string.Empty,
+            entry.InterlockBypassed.ToString(),
+            entry.BypassReason ?? string.Empty,
+            entry.Reason ?? string.Empty);
+
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
         return Convert.ToHexString(bytes).ToLowerInvariant();
+    }
+
+    private static string CanonicalizeParameters(IReadOnlyDictionary<string, object?>? parameters)
+    {
+        if (parameters is null || parameters.Count == 0)
+        {
+            return "{}";
+        }
+
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
+        {
+            writer.WriteStartObject();
+            foreach (var key in parameters.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                writer.WritePropertyName(key);
+                var element = JsonSerializer.SerializeToElement(parameters[key], SerializerOptions);
+                WriteCanonicalElement(writer, element);
+            }
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    private static void WriteCanonicalElement(Utf8JsonWriter writer, JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var prop in element.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal))
+                {
+                    writer.WritePropertyName(prop.Name);
+                    WriteCanonicalElement(writer, prop.Value);
+                }
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                {
+                    WriteCanonicalElement(writer, item);
+                }
+                writer.WriteEndArray();
+                break;
+            default:
+                element.WriteTo(writer);
+                break;
+        }
     }
 }

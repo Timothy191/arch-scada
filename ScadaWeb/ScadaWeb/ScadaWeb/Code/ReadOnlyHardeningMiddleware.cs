@@ -176,7 +176,8 @@ namespace Scada.Web.Code
             string method = context.Request.Method;
             string path = context.Request.Path.Value ?? string.Empty;
 
-            if (IsBlockedMethod(method) && !IsAuthRoute(path))
+            if ((IsBlockedMethod(method) && !IsAuthRoute(path)) ||
+                (IsReadOnlyCommandBlockingEnabled() && IsBlockedWritePath(path)))
             {
                 LogWarning("Write attempt blocked by read-only policy: {0} {1} from IP {2}",
                     method, path, clientIp);
@@ -231,6 +232,32 @@ namespace Scada.Web.Code
                 return false;
 
             return _blockedMethods.Contains(method);
+        }
+
+        /// <summary>
+        /// Determines whether read-only command blocking is active under the current policy.
+        /// </summary>
+        public bool IsReadOnlyCommandBlockingEnabled()
+        {
+            return (_policy.ReadOnlyEnforcement?.Enabled ?? true) &&
+                !(_policy.ReadOnlyEnforcement?.AllowRemoteControl ?? false);
+        }
+
+        /// <summary>
+        /// Determines whether the specified request path targets a command/write endpoint
+        /// that must be blocked even on GET requests in read-only mode.
+        /// </summary>
+        public bool IsBlockedWritePath(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return false;
+
+            string trimmed = path.TrimEnd('/');
+            if (string.IsNullOrEmpty(trimmed))
+                return false;
+
+            return trimmed.EndsWith("/SendCommand", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, "/Main/Command", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

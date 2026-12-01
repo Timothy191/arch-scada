@@ -11,6 +11,7 @@ using ArchScada.Desktop.ViewModels;
 
 namespace ArchScada.Desktop.Tests;
 
+[Collection(AvaloniaUiTestCollection.Name)]
 public class DesktopTests
 {
     [Fact]
@@ -451,5 +452,25 @@ public class DesktopTests
         {
             telemetry.Stop();
         }
+    }
+
+    [Fact]
+    public void MainShellView_DoesNotContainHardcodedPlaintextOperatorPins()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Plant.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        var xamlPath = Path.Combine(dir!.FullName, "ArchScada", "ArchScada.Desktop", "Views", "MainShellView.axaml");
+        Assert.True(File.Exists(xamlPath), $"Expected XAML file not found: {xamlPath}");
+
+        var xaml = File.ReadAllText(xamlPath);
+        Assert.DoesNotContain("operator1:1234", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("supervisor1:2468", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("engineer1:9999", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("viewer1:0000", xaml, StringComparison.Ordinal);
     }
 }

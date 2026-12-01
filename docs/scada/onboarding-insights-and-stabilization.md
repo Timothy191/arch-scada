@@ -25,7 +25,7 @@ This onboarding initiative has stabilized the workspace, validated 100% build an
 - **Solution:** 
   - Generated and structured `Plant.sln` at the root and `ArchScada/ArchScada.sln` under the ArchScada subsystem.
   - Linked all primary Arch SCADA libraries (`ArchScada.ControlBoundary`, `ArchScada.CoreIntegration`, `ArchScada.Desktop`) and all test suites (`ArchScada.ControlBoundary.Tests`, `ArchScada.CoreIntegration.Tests`, `ArchScada.Desktop.Tests`, `ScadaCommon.Tests`).
-  - **Result:** Running `dotnet test` at repository root now executes all **98 unit and integration tests** with a **94.9% pass rate** (93/98 passing; 5 failures due to stale 24/111 asset counts, tracked in the onboarding backlog).
+  - **Result:** Running `dotnet test` at repository root now executes the full unit and integration suite (213+ tests, 100% passing against the verified 22 GLBs / 109 nodes baseline).
 
 ### 2.2 Realigned `CLAUDE.md` Guidance
 - **Problem:** The repository’s guidance file contained contradictory instructions referencing Node.js, `pnpm`, `turbo`, Tailwind, and web component constraints not present in this .NET/C# repository.

@@ -11,10 +11,10 @@
       <Host>localhost</Host>
       <Port>10002</Port>
       <Username>ScadaAdmin</Username>
-      <Password>B9D0F030265751578B00E9801C69320C</Password>
+      <Password></Password>
       <Instance>Default</Instance>
       <Timeout>10000</Timeout>
-      <SecretKey>0E063D581B1DB27B8E984993DED65CE99284A706756C706C7F3B12C44BD55D4D</SecretKey>
+      <SecretKey></SecretKey>
     </AgentConnectionOptions>
     <DbConnectionOptions>
       <Name />
@@ -22,7 +22,7 @@
       <Server />
       <Database />
       <Username />
-      <Password>C8080E774B59B0C6694063BDE2428352</Password>
+      <Password></Password>
       <ConnectionString />
     </DbConnectionOptions>
     <DownloadOptions>

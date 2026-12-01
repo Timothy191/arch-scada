@@ -5,6 +5,7 @@ using Xunit;
 
 namespace ArchScada.Desktop.Tests;
 
+[Collection(AvaloniaUiTestCollection.Name)]
 public class GlbMeshLodTests
 {
     private const string VesselMesh = "magnetite_tank_tk301";

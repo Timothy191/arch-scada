@@ -23,7 +23,7 @@
   </User>
   <User>
     <UserID>12</UserID>
-    <Enabled>true</Enabled>
+    <Enabled>false</Enabled>
     <Name>guest</Name>
     <Password>D353B3161AC1FFC43C79CE23FAE333EF</Password>
     <RoleID>3</RoleID>

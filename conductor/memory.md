@@ -1,6 +1,6 @@
 # Project Memory & Historical Decision Ledger (`conductor/memory.md`)
 
-> **Last Updated:** 2026-11-26  
+> **Last Updated:** 2026-12-01  
 > **Scope:** Arch SCADA v6.5.3+ (CHPP 3D Digital Twin, 4-Server Free 3D MCP Toolchain, Quality Gates & Specialist Workflows)
 
 ---
@@ -16,7 +16,7 @@
   4. **`shader-polyhaven-mcp`** (`deploy/scripts/shader_polyhaven_mcp.py`, 6 tools): Khronos `/usr/bin/glslangValidator` shader compiler, embedded C# OpenGL (`#version 150`) & GLES 3.0 (`#version 300 es`) shader extractor, direct CC0 Poly Haven REST bridge, `SharpGLTF` extension auditor, and safe GLB optimizer.
 
 ### M-02: Cross-Runtime GLB Compatibility Constraint (`SharpGLTF` vs. `Three.js`)
-* **Discovery:** `ArchScada.Desktop` loads `ArchScada/Assets/3D/Exported/*.glb` via `GlbMeshLoader.cs` (`SharpGLTF.Schema2.ModelRoot.ParseGLB` + `StbImageSharp`), which bakes textures into per-vertex colors (`FloatsPerVertex = 11`) and **cannot decode** `KHR_draco_mesh_compression`, `EXT_meshopt_compression`, `KHR_texture_basisu` (KTX2), or `EXT_texture_webp`. Meanwhile, `ScadaWeb` (`DigitalTwin3D.cshtml`) links those exact same 24 `.glb` files into `wwwroot/models3d/*.glb` via `ScadaWeb.csproj`.
+* **Discovery:** `ArchScada.Desktop` loads `ArchScada/Assets/3D/Exported/*.glb` via `GlbMeshLoader.cs` (`SharpGLTF.Schema2.ModelRoot.ParseGLB` + `StbImageSharp`), which bakes textures into per-vertex colors (`FloatsPerVertex = 11`) and **cannot decode** `KHR_draco_mesh_compression`, `EXT_meshopt_compression`, `KHR_texture_basisu` (KTX2), or `EXT_texture_webp`. Meanwhile, `ScadaWeb` (`DigitalTwin3D.cshtml`) links those exact same 22 `.glb` files into `wwwroot/models3d/*.glb` via `ScadaWeb.csproj`.
 * **Operational Rule:** Never apply Draco, Meshopt, KTX2, or WebP compression in-place to `ArchScada/Assets/3D/Exported/*.glb`. Always use `safe_optimize_archscada_glb` (`weld`, `dedup`, `prune`, `reorder`), which is enforced automatically by `deploy/scripts/shader_polyhaven_mcp.py --self-test` in Gate 3 of `verify-quality-gates.sh`.
 
 ### M-03: Critical 3D Runtime & Shader Bugs Resolved
@@ -48,7 +48,7 @@
   | Agent | Actions | Owned files |
   | :--- | :--- | :--- |
   | `web-pipeline` | `ACT-02` Gate 5 headless-browser WebGL render assertion; `ACT-04` dual-tier Meshopt GLB pipeline | `deploy/scripts/optimize-web-glbs.sh`, `ArchScada/Assets/3D/ExportedWeb/*.glb`, `ScadaWeb.csproj`, `verify-quality-gates.sh` |
-  | `kinematics-3d` | `ACT-03` `--verify-deployment` GLB check `16/16` -> `24/24`; `ACT-05` animated sub-equipment kinematics + `MeshoptDecoder` wiring | `Plant3DOpenGlCanvas.cs`, `DigitalTwin3D.cshtml`, `DeploymentReadinessService.cs` |
+  | `kinematics-3d` | `ACT-03` `--verify-deployment` GLB check `16/16` -> `22/22`; `ACT-05` animated sub-equipment kinematics + `MeshoptDecoder` wiring | `Plant3DOpenGlCanvas.cs`, `DigitalTwin3D.cshtml`, `DeploymentReadinessService.cs` |
   | `openusd-memory` | `ACT-06` master OpenUSD assembly + dated memories | `deploy/scripts/generate_openusd_plant.py`, `ArchScada/Assets/3D/ArchCoalPlant.usda`, `conductor/memory.md` |
 * **Rule:** Cross-slice needs (e.g. a 2-line `MeshoptDecoder` import in `DigitalTwin3D.cshtml`) are requested on the board by name, never by editing another agent's file.
 
