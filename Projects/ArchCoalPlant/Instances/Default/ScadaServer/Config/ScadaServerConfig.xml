@@ -13,7 +13,8 @@
   <ListenerOptions>
     <Port>10000</Port>
     <Timeout>10000</Timeout>
-    <SecretKey>0E063D581B1DB27B8E984993DED65CE99284A706756C706C7F3B12C44BD55D4D</SecretKey>
+    <!-- Provision a deployment-unique 64-hex-char SecretKey at install time -->
+    <SecretKey></SecretKey>
   </ListenerOptions>
   <Modules>
     <Module code="ModArcBasic" />

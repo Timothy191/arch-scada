@@ -66,6 +66,11 @@ namespace ArchScada.Unity
         private long _bytesReceived;
 
         /// <summary>
+        /// Event raised when a valid telemetry frame is consumed on the Unity main thread.
+        /// </summary>
+        public event Action<ScadaTelemetryFrame> OnFrameReceived;
+
+        /// <summary>
         /// Event raised when connection state changes (connecting/connected/disconnected).
         /// </summary>
         public event Action<ScadaConnectionState> OnConnectionStateChanged;
@@ -117,17 +122,6 @@ namespace ArchScada.Unity
             Error
         }
 
-        public DateTime LastReceivedUtc
-        {
-            get
-            {
-                lock (_frameLock)
-                {
-                    return _lastReceivedUtc;
-                }
-            }
-        }
-
         private void OnEnable()
         {
             if (autoStartOnEnable)
@@ -148,6 +142,8 @@ namespace ArchScada.Unity
 
         private void Update()
         {
+            UpdateConnectionState();
+
             if (OnFrameReceived == null)
             {
                 return;
@@ -166,6 +162,8 @@ namespace ArchScada.Unity
                 return;
             }
 
+            SetConnectionState(ScadaConnectionState.Connecting);
+
             try
             {
                 _udpClient = new UdpClient(listenPort);
@@ -182,6 +180,7 @@ namespace ArchScada.Unity
             catch (Exception ex)
             {
                 _isRunning = false;
+                SetConnectionState(ScadaConnectionState.Error);
                 Debug.LogError($"[ScadaUdpReceiver] Failed to bind UDP port {listenPort}: {ex.Message}", this);
             }
         }
@@ -212,6 +211,8 @@ namespace ArchScada.Unity
                 _receiveThread.Join(250);
                 _receiveThread = null;
             }
+
+            SetConnectionState(ScadaConnectionState.Disconnected);
         }
 
         public bool TryGetLatestFrame(out ScadaTelemetryFrame frame)
@@ -271,6 +272,7 @@ namespace ArchScada.Unity
                         _hasUnreadFrame = true;
                         _lastReceivedUtc = DateTime.UtcNow;
                         _packetsReceived++;
+                        _bytesReceived += data.Length;
                     }
                 }
                 catch (SocketException ex) when (ex.SocketErrorCode == SocketError.TimedOut || ex.SocketErrorCode == SocketError.Interrupted)
@@ -294,6 +296,87 @@ namespace ArchScada.Unity
                     }
                 }
             }
+        }
+
+        private DateTime GetLastReceivedUtc()
+        {
+            lock (_frameLock)
+            {
+                return _lastReceivedUtc;
+            }
+        }
+
+        private long GetPacketsReceived()
+        {
+            lock (_frameLock)
+            {
+                return _packetsReceived;
+            }
+        }
+
+        private long GetParseErrors()
+        {
+            lock (_frameLock)
+            {
+                return _parseErrors;
+            }
+        }
+
+        private long GetBytesReceived()
+        {
+            lock (_frameLock)
+            {
+                return _bytesReceived;
+            }
+        }
+
+        private bool IsTelemetryFresh()
+        {
+            lock (_frameLock)
+            {
+                return _lastReceivedUtc != DateTime.MinValue
+                    && (DateTime.UtcNow - _lastReceivedUtc).TotalSeconds <= staleTimeoutSeconds;
+            }
+        }
+
+        private void UpdateConnectionState()
+        {
+            if (!_isRunning)
+            {
+                return;
+            }
+
+            DateTime lastReceived = GetLastReceivedUtc();
+            if (lastReceived == DateTime.MinValue)
+            {
+                SetConnectionState(ScadaConnectionState.Connecting);
+                return;
+            }
+
+            double elapsedSeconds = (DateTime.UtcNow - lastReceived).TotalSeconds;
+            if (elapsedSeconds <= staleTimeoutSeconds)
+            {
+                SetConnectionState(ScadaConnectionState.Connected);
+            }
+            else if (elapsedSeconds <= staleTimeoutSeconds + gracePeriodSeconds)
+            {
+                SetConnectionState(ScadaConnectionState.GracePeriod);
+            }
+            else
+            {
+                SetConnectionState(ScadaConnectionState.Disconnected);
+            }
+        }
+
+        private void SetConnectionState(ScadaConnectionState nextState)
+        {
+            if (LastConnectionState == nextState)
+            {
+                return;
+            }
+
+            LastConnectionState = nextState;
+            OnConnectionStateChanged?.Invoke(nextState);
         }
     }
 }

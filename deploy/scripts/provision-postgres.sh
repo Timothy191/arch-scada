@@ -15,7 +15,10 @@ COMPOSE_FILE="${REPO_ROOT}/deploy/docker-compose.historian.yml"
 CONTAINER_NAME="${ARCHSCADA_PG_CONTAINER:-archscada-historian-pg}"
 PGDATABASE="${PGDATABASE:-archscada_historian}"
 PGUSER="${PGUSER:-archscada}"
-ARCHSCADA_PGPASSWORD="${ARCHSCADA_PGPASSWORD:-archscada_local_dev}"
+if [[ -z "${ARCHSCADA_PGPASSWORD:-}" ]]; then
+    echo "ERROR: ARCHSCADA_PGPASSWORD must be set before running provision-postgres.sh" >&2
+    exit 1
+fi
 BACKUP_CHECK_DIR="/tmp/archscada-live-pg-backup-check"
 
 log_info() {

@@ -187,7 +187,8 @@ public sealed class ControlBoundaryTests : IDisposable
             logger,
             realAdapter: realAdapter,
             authorizationState: authState,
-            initialRules: new[] { CreateMotorStartRule() });
+            initialRules: new[] { CreateMotorStartRule() },
+            safetyContextProvider: CreateValidAuthoritativeProvider());
 
         var result = await engine.ExecuteCommandAsync(CreateValidStartRequest());
 
@@ -325,7 +326,8 @@ public sealed class ControlBoundaryTests : IDisposable
             logger,
             realAdapter: realAdapter,
             authorizationState: authState,
-            initialRules: new[] { CreateMotorStartRule() });
+            initialRules: new[] { CreateMotorStartRule() },
+            safetyContextProvider: CreateValidAuthoritativeProvider());
 
         var result = await engine.ExecuteCommandAsync(CreateValidStartRequest());
 
@@ -363,7 +365,8 @@ public sealed class ControlBoundaryTests : IDisposable
             logger,
             realAdapter: realAdapter1,
             authorizationState: authState,
-            initialRules: new[] { CreateMotorStartRule() });
+            initialRules: new[] { CreateMotorStartRule() },
+            safetyContextProvider: CreateValidAuthoritativeProvider());
 
         var result1 = await engine1.ExecuteCommandAsync(CreateValidStartRequest());
 
@@ -387,7 +390,8 @@ public sealed class ControlBoundaryTests : IDisposable
             logger,
             realAdapter: realAdapter2,
             authorizationState: authState,
-            initialRules: new[] { CreateMotorStartRule() });
+            initialRules: new[] { CreateMotorStartRule() },
+            safetyContextProvider: CreateValidAuthoritativeProvider());
 
         var result2 = await engine2.ExecuteCommandAsync(CreateValidStartRequest());
 
@@ -421,6 +425,29 @@ public sealed class ControlBoundaryTests : IDisposable
             CallCount++;
             return _handler(request, feedbackTimeout, ct);
         }
+    }
+
+    private static IControlSafetyContextProvider CreateValidAuthoritativeProvider() =>
+        new StaticSafetyContextProvider(new AuthoritativeSafetyContext
+        {
+            IsSessionActive = true,
+            OperatorPermissions = new[] { "CONTROL_MOTORS" },
+            InterlockStates = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["I-101"] = true
+            },
+            EquipmentFaulted = false,
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromSeconds(1)
+        });
+
+    private sealed class StaticSafetyContextProvider(AuthoritativeSafetyContext context) : IControlSafetyContextProvider
+    {
+        public Task<AuthoritativeSafetyContext> GetSafetyContextAsync(
+            string operatorId,
+            string equipmentId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(context);
     }
 }
 

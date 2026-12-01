@@ -27,7 +27,7 @@
   - [x] Create `deploy/scripts/shader_polyhaven_mcp.py` with `audit_archscada_runtime_shaders`, `safe_optimize_archscada_glb`, SharpGLTF extension check in `audit_workspace_glb_models`, and `--self-test` CLI flag
   - [x] Fix Desktop OpenGL `#version 150` built-in `noise3` function overload conflict in `Plant3DOpenGlCanvas.cs` (`vnoise3`)
   - [x] Update `.mcp.json` and `.agents/mcp/shader_polyhaven_mcp.py`
-  - [x] Verify `deploy/scripts/shader_polyhaven_mcp.py --self-test` passes 100% (12/12 shader variants, 24/24 GLB models)
+  - [x] Verify `deploy/scripts/shader_polyhaven_mcp.py --self-test` passes 100% (12/12 shader variants, 22/22 GLB models)
 
 ## Phase 3: Quality Gate Integration, Unit Test Completion & Full 6-Gate Verification (P2)
 - [x] Task: TODO-06 — Complete `ThreeDSyncTests.cs` assertions, make `verify-quality-gates.sh` interpreter paths portable, and execute all 6 quality gates

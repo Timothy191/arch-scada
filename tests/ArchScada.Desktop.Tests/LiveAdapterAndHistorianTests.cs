@@ -13,6 +13,7 @@ using Xunit;
 
 namespace ArchScada.Desktop.Tests;
 
+[Collection(AvaloniaUiTestCollection.Name)]
 public sealed class LiveAdapterAndHistorianTests
 {
     [Fact]

@@ -6,7 +6,7 @@ namespace ArchScada.CoreIntegration;
 /// <summary>
 /// Append-only local JSONL historian and alarm journal for offline trend and alarm persistence across restarts.
 /// </summary>
-public sealed class LocalHistorianStore
+public sealed class LocalHistorianStore : IHistorianStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -318,6 +318,26 @@ public sealed class LocalHistorianStore
         }
 
         return query.OrderBy(a => a.TimestampUtc).ToList();
+    }
+
+    /// <summary>
+    /// Removes all persisted alarm journal entries from the local JSONL file (used after flushing fallback to primary).
+    /// </summary>
+    public async Task ClearAlarmEventsAsync(CancellationToken cancellationToken = default)
+    {
+        await _alarmLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (File.Exists(AlarmsFilePath))
+            {
+                await WriteJsonLinesCoreAsync<AlarmJournalEntry>(AlarmsFilePath, Array.Empty<AlarmJournalEntry>(), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _alarmLock.Release();
+        }
     }
 
     private async Task<int> PruneSamplesCoreAsync(int maxSamplesToKeep, bool onlyWhenExceedingLimit, CancellationToken cancellationToken)

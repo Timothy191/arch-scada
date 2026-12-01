@@ -123,6 +123,7 @@ namespace Scada.Web.Plugins.PlgScheme.Controllers
         /// <summary>
         /// Отправить команду ТУ со схемы.
         /// </summary>
+        [HttpPost]
         public Dto<bool> SendCommand(int ctrlCnlNum, double cmdVal, int viewID, int componentID)
         {
             bool success = false;

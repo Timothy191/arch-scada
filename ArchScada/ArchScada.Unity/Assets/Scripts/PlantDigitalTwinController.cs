@@ -343,8 +343,10 @@ namespace ArchScada.Unity
 
         private void UpdateCameraRig(float deltaTime)
         {
+            if (cameraRig == null) return;
+
             // Orbit Camera Logic (takes priority when enabled)
-            if (_orbitEnabled && cameraRig != null && _orbitCenter != null)
+            if (_orbitEnabled && _orbitCenter != null)
             {
                 float t = 1f - Mathf.Exp(-_orbitSpeed * deltaTime);
 
@@ -353,10 +355,11 @@ namespace ArchScada.Unity
                 if (_orbitAngle < 0f) _orbitAngle += 360f;
 
                 float rad = _orbitAngle * Mathf.Deg2Rad;
+                Vector3 orbitCenterPos = _orbitCenter.position;
                 Vector3 orbitPos = new Vector3(
-                    _orbitCenter.x + _orbitRadius * Mathf.Cos(rad),
-                    _orbitCenter.y + _orbitHeight,
-                    _orbitCenter.z + _orbitRadius * Mathf.Sin(rad)
+                    orbitCenterPos.x + _orbitRadius * Mathf.Cos(rad),
+                    orbitCenterPos.y + _orbitHeight,
+                    orbitCenterPos.z + _orbitRadius * Mathf.Sin(rad)
                 );
 
                 cameraRig.position = Vector3.Lerp(cameraRig.position, orbitPos, t);
@@ -402,12 +405,6 @@ namespace ArchScada.Unity
             // Clamp to reasonable range
             _orbitSpeed = Mathf.Clamp(speedDegPerSec, 0.5f, 200f);
         }
-
-        #endregion
-
-        #region Existing Anchor Field (kept for backward compatibility)
-
-        [NonSerialized] private Transform _targetCameraAnchor;
 
         #endregion
 

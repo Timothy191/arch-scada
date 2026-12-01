@@ -12,6 +12,7 @@ namespace ArchScada.Desktop.Tests;
 /// These tests are intentionally headless (no Avalonia UI thread / asset loader):
 /// they parse the XAML source files directly so they run in plain CI.
 /// </summary>
+[Collection(AvaloniaUiTestCollection.Name)]
 public sealed class SplashAnimationTests
 {
     private static string ResolveRepoRoot()
@@ -152,6 +153,9 @@ public sealed class SplashAnimationTests
         Assert.Contains("IsAutomatedCaptureMode", code);
         Assert.Contains("splash-reduced-motion", code);
         Assert.Contains("PlayFadeIn", code);
+        Assert.Contains("OnOpened", code);
+        Assert.Contains("_lifecycleCts", code);
+        Assert.Contains("IsManagedSplash", code);
     }
 
     [Fact]

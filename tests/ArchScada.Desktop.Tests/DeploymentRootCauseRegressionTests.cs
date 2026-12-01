@@ -16,6 +16,7 @@ namespace ArchScada.Desktop.Tests;
 ///  2. The STORAGE check accepted any TCP listener on 55432 OR 5432, so an unrelated PostgreSQL on 5432
 ///     (or any non-PostgreSQL socket) produced a false "historian online" pass.
 /// </summary>
+[Collection(AvaloniaUiTestCollection.Name)]
 public sealed class DeploymentRootCauseRegressionTests
 {
     private static string ResolveRepoRoot()

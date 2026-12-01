@@ -49,6 +49,21 @@ CREATE TABLE IF NOT EXISTS telemetry_tags (
 CREATE INDEX IF NOT EXISTS idx_telemetry_tags_equipment_id
     ON telemetry_tags (equipment_id);
 
+CREATE TABLE IF NOT EXISTS telemetry_samples (
+    tag_id VARCHAR(64) NOT NULL,
+    timestamp_utc TIMESTAMP NOT NULL,
+    sample_value DOUBLE PRECISION NOT NULL,
+    quality VARCHAR(32) NOT NULL DEFAULT 'Good',
+    PRIMARY KEY (tag_id, timestamp_utc),
+    FOREIGN KEY (tag_id) REFERENCES telemetry_tags(tag_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_telemetry_samples_timestamp
+    ON telemetry_samples (timestamp_utc);
+
+CREATE INDEX IF NOT EXISTS idx_telemetry_samples_tag_timestamp
+    ON telemetry_samples (tag_id, timestamp_utc);
+
 CREATE TABLE IF NOT EXISTS alarm_journal (
     alarm_id VARCHAR(64) NOT NULL,
     timestamp_utc TIMESTAMP NOT NULL,
@@ -81,7 +96,18 @@ CREATE TABLE IF NOT EXISTS control_audit_log (
     command_payload TEXT,
     validation_status VARCHAR(32) NOT NULL,
     execution_status VARCHAR(32) NOT NULL,
+    feedback TEXT,
+    ce_rule VARCHAR(64),
+    interlocks TEXT,
+    communication_quality VARCHAR(32) NOT NULL DEFAULT 'Unknown',
+    duration_seconds DOUBLE PRECISION NOT NULL DEFAULT 0,
+    is_simulated BOOLEAN NOT NULL DEFAULT TRUE,
+    secondary_approver_id VARCHAR(128),
+    interlock_bypassed BOOLEAN NOT NULL DEFAULT FALSE,
+    bypass_reason TEXT,
     reason TEXT,
+    previous_hash VARCHAR(64) NOT NULL DEFAULT 'GENESIS',
+    entry_hash VARCHAR(64) NOT NULL,
     FOREIGN KEY (equipment_id) REFERENCES equipment_assets(equipment_id)
 );
 
@@ -90,3 +116,6 @@ CREATE INDEX IF NOT EXISTS idx_control_audit_log_timestamp
 
 CREATE INDEX IF NOT EXISTS idx_control_audit_log_equipment_id
     ON control_audit_log (equipment_id);
+
+CREATE INDEX IF NOT EXISTS idx_control_audit_log_entry_hash
+    ON control_audit_log (entry_hash);

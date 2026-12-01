@@ -18,20 +18,28 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
     private readonly SimulatedControlAdapter _simulatedAdapter;
     private readonly RealControlAdapter _realAdapter;
     private readonly ControlAuthorizationState _authorizationState;
+    private readonly IControlSafetyContextProvider? _safetyContextProvider;
+    private readonly ControlBoundaryOptions _options;
     private readonly List<CauseAndEffectRule> _causeAndEffectRules = new();
     private readonly object _rulesLock = new();
+    private readonly Dictionary<string, Queue<DateTimeOffset>> _operatorCommandWindows = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _rateLimitLock = new();
 
     public ControlBoundaryEngine(
         ControlAuditLogger auditLogger,
         SimulatedControlAdapter? simulatedAdapter = null,
         RealControlAdapter? realAdapter = null,
         ControlAuthorizationState? authorizationState = null,
-        IEnumerable<CauseAndEffectRule>? initialRules = null)
+        IEnumerable<CauseAndEffectRule>? initialRules = null,
+        IControlSafetyContextProvider? safetyContextProvider = null,
+        ControlBoundaryOptions? options = null)
     {
         _auditLogger = auditLogger ?? throw new ArgumentNullException(nameof(auditLogger));
         _authorizationState = authorizationState ?? new ControlAuthorizationState();
         _simulatedAdapter = simulatedAdapter ?? new SimulatedControlAdapter();
         _realAdapter = realAdapter ?? new RealControlAdapter(() => _authorizationState);
+        _safetyContextProvider = safetyContextProvider;
+        _options = options ?? new ControlBoundaryOptions();
 
         if (initialRules is not null)
         {
@@ -87,6 +95,7 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
         ArgumentNullException.ThrowIfNull(request);
 
         var stopwatch = Stopwatch.StartNew();
+        var utcNow = (_options.UtcNowProvider ?? (() => DateTimeOffset.UtcNow))();
 
         // 1. Enforce prohibition on automatic shutdowns and automatic restarts.
         if (IsAutomaticShutdownOrRestart(request))
@@ -112,7 +121,7 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 cancellationToken).ConfigureAwait(false);
         }
 
-        // 2. Validate operator authentication and active session.
+        // 2. Validate operator identity and per-operator sliding-window rate limit.
         if (string.IsNullOrWhiteSpace(request.OperatorId))
         {
             return await RejectAndAuditAsync(
@@ -124,7 +133,46 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 cancellationToken).ConfigureAwait(false);
         }
 
-        if (!request.IsSessionActive)
+        if (!TryConsumeRateLimit(request.OperatorId, utcNow))
+        {
+            return await RejectAndAuditAsync(
+                request,
+                rule: null,
+                ControlExecutionStatus.Rejected,
+                $"Rate limit exceeded for operator '{request.OperatorId}': maximum {_options.MaxCommandsPerWindow} commands per {_options.RateLimitWindow.TotalSeconds:0.#}s.",
+                stopwatch.Elapsed,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        // 2b. Resolve authoritative safety context if configured; fail closed for real control if missing.
+        AuthoritativeSafetyContext? authoritative = null;
+        if (_safetyContextProvider is not null)
+        {
+            authoritative = await _safetyContextProvider
+                .GetSafetyContextAsync(request.OperatorId, request.EquipmentId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        else if (_authorizationState.IsRealControlAuthorized && _options.RequireAuthoritativeSafetyProviderForRealControl)
+        {
+            return await RejectAndAuditAsync(
+                request,
+                rule: null,
+                ControlExecutionStatus.Blocked,
+                "Real control requires an authoritative safety context provider; caller-supplied safety flags are not trusted.",
+                stopwatch.Elapsed,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        var effectiveSessionActive = authoritative?.IsSessionActive ?? request.IsSessionActive;
+        var effectivePermissions = authoritative?.OperatorPermissions ?? request.OperatorPermissions;
+        var effectiveEquipmentFaulted = authoritative?.EquipmentFaulted ?? request.EquipmentFaulted;
+        var effectiveCommQuality = authoritative?.CommunicationQuality ?? request.CommunicationQuality;
+        var effectiveTelemetryAge = authoritative is not null ? authoritative.LastTelemetryAge : request.LastTelemetryAge;
+        var effectiveInterlockIds = authoritative is not null
+            ? authoritative.InterlockStates.Where(kv => kv.Value).Select(kv => kv.Key).ToArray()
+            : request.InterlockIds;
+
+        if (!effectiveSessionActive)
         {
             return await RejectAndAuditAsync(
                 request,
@@ -132,7 +180,9 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Rejected,
                 "Operator session is expired or inactive.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds).ConfigureAwait(false);
         }
 
         // 3. Validate explicit operator confirmation flag.
@@ -144,7 +194,9 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Rejected,
                 "Explicit operator confirmation is required before executing control commands.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds).ConfigureAwait(false);
         }
 
         // 4. Validate Cause-and-Effect matrix registration.
@@ -157,11 +209,13 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Blocked,
                 $"No approved Cause-and-Effect rule registered for equipment '{request.EquipmentId}' and command '{request.CommandType}'.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds).ConfigureAwait(false);
         }
 
         // 5. Validate operator permission (both request-level and C&E rule-level).
-        if (!HasRequiredPermissions(request, rule, out var missingPermission))
+        if (!HasRequiredPermissions(request.RequiredPermission, effectivePermissions, rule, out var missingPermission))
         {
             return await RejectAndAuditAsync(
                 request,
@@ -169,7 +223,9 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Rejected,
                 $"Operator '{request.OperatorId}' lacks required permission '{missingPermission}'.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds).ConfigureAwait(false);
         }
 
         // 6. Validate parameter range against Cause-and-Effect bounds.
@@ -181,11 +237,63 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Rejected,
                 rangeError!,
                 stopwatch.Elapsed,
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds).ConfigureAwait(false);
+        }
+
+        // 6b. Validate dual-control approval when required by rule or interlock bypass.
+        string? secondaryApproverId = null;
+        var interlockBypassed = false;
+        string? bypassReason = null;
+
+        if (rule.RequiresDualControl || request.InterlockBypassRequested)
+        {
+            var dualControlError = await ValidateDualControlAsync(
+                request,
+                rule,
+                utcNow,
                 cancellationToken).ConfigureAwait(false);
+
+            if (dualControlError is not null)
+            {
+                return await RejectAndAuditAsync(
+                    request,
+                    rule,
+                    ControlExecutionStatus.Rejected,
+                    dualControlError,
+                    stopwatch.Elapsed,
+                    cancellationToken,
+                    effectiveCommQuality: effectiveCommQuality,
+                    effectiveInterlocks: effectiveInterlockIds).ConfigureAwait(false);
+            }
+
+            secondaryApproverId = request.DualControlApproval!.ApproverOperatorId.Trim();
+            if (request.InterlockBypassRequested)
+            {
+                interlockBypassed = true;
+                bypassReason = !string.IsNullOrWhiteSpace(request.InterlockBypassReason)
+                    ? request.InterlockBypassReason.Trim()
+                    : request.DualControlApproval!.Reason!.Trim();
+            }
         }
 
         // 7. Validate interlock status, equipment fault state, and communication quality.
-        if (!request.InterlocksSatisfied)
+        if (authoritative?.HardwareSafetyInterlockTripped == true)
+        {
+            return await RejectAndAuditAsync(
+                request,
+                rule,
+                ControlExecutionStatus.Blocked,
+                "Hardware/safety-PLC interlock is tripped and cannot be bypassed.",
+                stopwatch.Elapsed,
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId).ConfigureAwait(false);
+        }
+
+        if (!interlockBypassed && !AreInterlocksSatisfied(request, rule, authoritative))
         {
             return await RejectAndAuditAsync(
                 request,
@@ -193,10 +301,13 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Blocked,
                 "Safety or process interlocks are not satisfied.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId).ConfigureAwait(false);
         }
 
-        if (request.EquipmentFaulted &&
+        if (effectiveEquipmentFaulted &&
             !string.Equals(request.CommandType, "RESET_FAULT", StringComparison.OrdinalIgnoreCase))
         {
             return await RejectAndAuditAsync(
@@ -205,11 +316,19 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Blocked,
                 $"Equipment '{request.EquipmentId}' is faulted and requires fault clearance before control.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
         }
 
-        if (request.CommunicationQuality != CommunicationQuality.Good ||
-            (request.LastTelemetryAge.HasValue && request.LastTelemetryAge.Value > MaxTelemetryAgeForControl))
+        var telemetryAgeInvalid = authoritative is not null
+            ? (!effectiveTelemetryAge.HasValue || effectiveTelemetryAge.Value < TimeSpan.Zero || effectiveTelemetryAge.Value > MaxTelemetryAgeForControl)
+            : (effectiveTelemetryAge.HasValue && (effectiveTelemetryAge.Value < TimeSpan.Zero || effectiveTelemetryAge.Value > MaxTelemetryAgeForControl));
+
+        if (effectiveCommQuality != CommunicationQuality.Good || telemetryAgeInvalid)
         {
             return await RejectAndAuditAsync(
                 request,
@@ -217,7 +336,12 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Blocked,
                 "Communication quality is not Good; control commands are blocked.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
         }
 
         // 8. Select adapter: Simulated by default; Real only when explicitly authorized and C&E verified.
@@ -227,12 +351,18 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
             var audit = await WriteAuditAsync(
                 request,
                 rule,
+                validationStatus: "PASSED",
                 resultCode: "SIMULATED",
                 feedback: simResult.EquipmentFeedbackState,
                 simulated: true,
                 reason: null,
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
 
             return simResult with { AuditId = audit.AuditId };
         }
@@ -245,7 +375,12 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Blocked,
                 "Real control is blocked: Cause-and-Effect matrix is not verified.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
         }
 
         if (_authorizationState.AuthorizedEquipmentIds.Count > 0 &&
@@ -258,7 +393,12 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Blocked,
                 $"Equipment '{request.EquipmentId}' is outside the authorized control scope.",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
         }
 
         try
@@ -267,12 +407,18 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
             var audit = await WriteAuditAsync(
                 request,
                 rule,
+                validationStatus: "PASSED",
                 resultCode: MapStatusToAuditResult(realResult.Status),
                 feedback: realResult.EquipmentFeedbackState,
                 simulated: false,
                 reason: realResult.FailureReason,
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
 
             return realResult with { AuditId = audit.AuditId };
         }
@@ -284,7 +430,12 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Timeout,
                 $"Command timed out without PLC confirmation: {ex.Message}",
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -294,7 +445,12 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 ControlExecutionStatus.Blocked,
                 ex.Message,
                 stopwatch.Elapsed,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                effectiveCommQuality: effectiveCommQuality,
+                effectiveInterlocks: effectiveInterlockIds,
+                secondaryApproverId: secondaryApproverId,
+                interlockBypassed: interlockBypassed,
+                bypassReason: bypassReason).ConfigureAwait(false);
         }
     }
 
@@ -333,21 +489,164 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                request.CommandType.Contains("AUTOMATIC_RESTART", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool HasRequiredPermissions(
+    private bool TryConsumeRateLimit(string operatorId, DateTimeOffset utcNow)
+    {
+        if (_options.MaxCommandsPerWindow <= 0 || _options.RateLimitWindow <= TimeSpan.Zero)
+        {
+            return true;
+        }
+
+        var key = operatorId.Trim();
+        var cutoff = utcNow - _options.RateLimitWindow;
+
+        lock (_rateLimitLock)
+        {
+            if (!_operatorCommandWindows.TryGetValue(key, out var queue))
+            {
+                queue = new Queue<DateTimeOffset>();
+                _operatorCommandWindows[key] = queue;
+            }
+
+            while (queue.Count > 0 && queue.Peek() <= cutoff)
+            {
+                queue.Dequeue();
+            }
+
+            if (queue.Count >= _options.MaxCommandsPerWindow)
+            {
+                return false;
+            }
+
+            queue.Enqueue(utcNow);
+            return true;
+        }
+    }
+
+    private async Task<string?> ValidateDualControlAsync(
         ControlCommandRequest request,
+        CauseAndEffectRule rule,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken)
+    {
+        var approval = request.DualControlApproval;
+        if (approval is null)
+        {
+            return "Dual-control approval is required for this operation.";
+        }
+
+        if (!approval.ApproverConfirmed)
+        {
+            return "Dual-control approver confirmation is required.";
+        }
+
+        if (string.IsNullOrWhiteSpace(approval.ApproverOperatorId))
+        {
+            return "Dual-control approver identity is required.";
+        }
+
+        var primaryId = request.OperatorId.Trim();
+        var approverId = approval.ApproverOperatorId.Trim();
+        if (string.Equals(primaryId, approverId, StringComparison.OrdinalIgnoreCase))
+        {
+            return "Dual-control requires a distinct secondary operator; self-approval is prohibited.";
+        }
+
+        if (approval.ApprovedAt < utcNow - _options.DualControlApprovalMaxAge)
+        {
+            return "Dual-control approval has expired.";
+        }
+
+        if (approval.ApprovedAt > utcNow + _options.DualControlMaxFutureSkew)
+        {
+            return "Dual-control approval timestamp is invalid (in the future).";
+        }
+
+        if (request.InterlockBypassRequested &&
+            string.IsNullOrWhiteSpace(request.InterlockBypassReason) &&
+            string.IsNullOrWhiteSpace(approval.Reason))
+        {
+            return "Interlock bypass requires a documented reason.";
+        }
+
+        var requiredApproverPerm = !string.IsNullOrWhiteSpace(rule.SecondaryRequiredPermission)
+            ? rule.SecondaryRequiredPermission
+            : rule.RequiredPermission;
+
+        if (_safetyContextProvider is not null)
+        {
+            var approverContext = await _safetyContextProvider
+                .GetSafetyContextAsync(approverId, request.EquipmentId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!approverContext.IsSessionActive)
+            {
+                return $"Dual-control approver '{approverId}' session is expired or inactive.";
+            }
+
+            if (!string.IsNullOrWhiteSpace(requiredApproverPerm) &&
+                !approverContext.OperatorPermissions.Any(p =>
+                    string.Equals(p, requiredApproverPerm, StringComparison.OrdinalIgnoreCase)))
+            {
+                return $"Dual-control approver '{approverId}' lacks required permission '{requiredApproverPerm}'.";
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(requiredApproverPerm) &&
+                 !approval.ApproverPermissions.Any(p =>
+                     string.Equals(p, requiredApproverPerm, StringComparison.OrdinalIgnoreCase)))
+        {
+            return $"Dual-control approver '{approverId}' lacks required permission '{requiredApproverPerm}'.";
+        }
+
+        return null;
+    }
+
+    private static bool AreInterlocksSatisfied(
+        ControlCommandRequest request,
+        CauseAndEffectRule rule,
+        AuthoritativeSafetyContext? authoritative)
+    {
+        if (authoritative is not null)
+        {
+            if (rule.RequiredInterlocks.Count == 0)
+            {
+                return authoritative.InterlockStates.Count == 0 ||
+                       authoritative.InterlockStates.Values.All(v => v);
+            }
+
+            return rule.RequiredInterlocks.All(reqId =>
+                authoritative.InterlockStates.TryGetValue(reqId, out var satisfied) && satisfied);
+        }
+
+        if (!request.InterlocksSatisfied)
+        {
+            return false;
+        }
+
+        if (rule.RequiredInterlocks.Count > 0)
+        {
+            return rule.RequiredInterlocks.All(reqId =>
+                request.InterlockIds.Any(id => string.Equals(id, reqId, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        return true;
+    }
+
+    private static bool HasRequiredPermissions(
+        string requestRequiredPermission,
+        IReadOnlyCollection<string> operatorPermissions,
         CauseAndEffectRule rule,
         out string missingPermission)
     {
-        if (!string.IsNullOrWhiteSpace(request.RequiredPermission) &&
-            !request.OperatorPermissions.Any(p =>
-                string.Equals(p, request.RequiredPermission, StringComparison.OrdinalIgnoreCase)))
+        if (!string.IsNullOrWhiteSpace(requestRequiredPermission) &&
+            !operatorPermissions.Any(p =>
+                string.Equals(p, requestRequiredPermission, StringComparison.OrdinalIgnoreCase)))
         {
-            missingPermission = request.RequiredPermission;
+            missingPermission = requestRequiredPermission;
             return false;
         }
 
         if (!string.IsNullOrWhiteSpace(rule.RequiredPermission) &&
-            !request.OperatorPermissions.Any(p =>
+            !operatorPermissions.Any(p =>
                 string.Equals(p, rule.RequiredPermission, StringComparison.OrdinalIgnoreCase)))
         {
             missingPermission = rule.RequiredPermission;
@@ -404,17 +703,29 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
         ControlExecutionStatus status,
         string reason,
         TimeSpan duration,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CommunicationQuality? effectiveCommQuality = null,
+        IReadOnlyCollection<string>? effectiveInterlocks = null,
+        string? secondaryApproverId = null,
+        bool interlockBypassed = false,
+        string? bypassReason = null)
     {
+        var resultCode = MapStatusToAuditResult(status);
         var audit = await WriteAuditAsync(
             request,
             rule,
-            resultCode: MapStatusToAuditResult(status),
+            validationStatus: resultCode,
+            resultCode: resultCode,
             feedback: null,
             simulated: !_authorizationState.IsRealControlAuthorized,
             reason: reason,
             duration,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            effectiveCommQuality: effectiveCommQuality,
+            effectiveInterlocks: effectiveInterlocks,
+            secondaryApproverId: secondaryApproverId,
+            interlockBypassed: interlockBypassed,
+            bypassReason: bypassReason).ConfigureAwait(false);
 
         return new ControlCommandResult
         {
@@ -433,12 +744,18 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
     private Task<ControlAuditEntry> WriteAuditAsync(
         ControlCommandRequest request,
         CauseAndEffectRule? rule,
+        string validationStatus,
         string resultCode,
         string? feedback,
         bool simulated,
         string? reason,
         TimeSpan duration,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CommunicationQuality? effectiveCommQuality = null,
+        IReadOnlyCollection<string>? effectiveInterlocks = null,
+        string? secondaryApproverId = null,
+        bool interlockBypassed = false,
+        string? bypassReason = null)
     {
         var entry = new ControlAuditEntry
         {
@@ -448,13 +765,17 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
             Command = request.CommandType,
             Equipment = request.EquipmentId,
             Parameters = request.Parameters,
+            ValidationStatus = validationStatus,
             Result = resultCode,
             Feedback = feedback,
             CeRule = rule?.RuleId,
-            Interlocks = request.InterlockIds,
-            CommunicationQuality = request.CommunicationQuality.ToString(),
+            Interlocks = effectiveInterlocks ?? request.InterlockIds,
+            CommunicationQuality = (effectiveCommQuality ?? request.CommunicationQuality).ToString(),
             DurationSeconds = duration.TotalSeconds,
             Simulated = simulated,
+            SecondaryApproverId = secondaryApproverId,
+            InterlockBypassed = interlockBypassed,
+            BypassReason = bypassReason,
             Reason = reason
         };
 

@@ -12,6 +12,7 @@ using ArchScada.PlcSimulator;
 
 namespace ArchScada.Desktop.Tests;
 
+[Collection(AvaloniaUiTestCollection.Name)]
 public sealed class SplashDeploymentChecksTests
 {
     private sealed class StubReadinessService : IDeploymentReadinessService

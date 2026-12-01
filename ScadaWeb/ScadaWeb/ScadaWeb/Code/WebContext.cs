@@ -244,6 +244,12 @@ namespace Scada.Web.Code
 
             if (webConfig.Load(Storage, WebConfig.DefaultFileName, out string errMsg))
             {
+                if (webConfig.GeneralOptions.EnableCommands)
+                {
+                    webConfig.GeneralOptions.EnableCommands = false;
+                    Log.WriteWarning("Read-only hardening enforced: EnableCommands overridden to false.");
+                }
+
                 if (Log is LogFile logFile)
                     logFile.CapacityMB = webConfig.GeneralOptions.MaxLogSize;
 

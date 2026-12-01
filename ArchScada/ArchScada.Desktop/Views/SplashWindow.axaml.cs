@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -6,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using ArchScada.Desktop.Services;
 using ArchScada.Desktop.ViewModels;
 
@@ -14,8 +16,13 @@ namespace ArchScada.Desktop.Views
     public partial class SplashWindow : Window
     {
         private readonly SplashViewModel _viewModel;
+        private readonly CancellationTokenSource _lifecycleCts = new();
+        private bool _isClosed;
+        private bool _isAutomatedCaptureMode;
+        private bool _hasOpened;
 
         public SplashViewModel ViewModel => _viewModel;
+        public bool IsClosed => _isClosed;
 
         public SplashWindow()
             : this(new SplashViewModel(new UnityBridgeService()), autoStart: true)
@@ -39,12 +46,22 @@ namespace ArchScada.Desktop.Views
             _viewModel.Completed += OnViewModelCompleted;
             KeyDown += OnSplashKeyDown;
 
-            PlayFadeIn();
-
             if (autoStart)
             {
-                _ = _viewModel.RunStartupSequenceAsync();
+                _ = _viewModel.RunStartupSequenceAsync(_lifecycleCts.Token);
             }
+        }
+
+        protected override void OnOpened(EventArgs e)
+        {
+            base.OnOpened(e);
+            if (_hasOpened || _isClosed)
+            {
+                return;
+            }
+
+            _hasOpened = true;
+            PlayFadeIn();
         }
 
         private static bool IsReducedMotionRequested()
@@ -99,7 +116,7 @@ namespace ArchScada.Desktop.Views
                 }
             };
 
-            _ = fadeIn.RunAsync(this);
+            _ = fadeIn.RunAsync(this, _lifecycleCts.Token);
         }
 
         /// <summary>
@@ -107,10 +124,38 @@ namespace ArchScada.Desktop.Views
         /// <c>--capture-splash</c> automation hook, so decorative motion is suppressed
         /// for deterministic screenshot output.
         /// </summary>
-        public bool IsAutomatedCaptureMode { get; set; }
+        public bool IsAutomatedCaptureMode
+        {
+            get => _isAutomatedCaptureMode;
+            set
+            {
+                _isAutomatedCaptureMode = value;
+                if (value)
+                {
+                    Opacity = 1.0;
+                }
+            }
+        }
 
         private void OnViewModelCompleted(object? sender, bool e)
         {
+            if (!Dispatcher.UIThread.CheckAccess())
+            {
+                Dispatcher.UIThread.Post(() => OnViewModelCompleted(sender, e));
+                return;
+            }
+
+            if (_isClosed)
+            {
+                return;
+            }
+
+            if (Application.Current is App app && app.IsManagedSplash(this))
+            {
+                app.OnSplashCompleted();
+                return;
+            }
+
             Close();
         }
 
@@ -140,14 +185,26 @@ namespace ArchScada.Desktop.Views
 
         protected override void OnClosed(EventArgs e)
         {
+            _isClosed = true;
+            try
+            {
+                _lifecycleCts.Cancel();
+                _lifecycleCts.Dispose();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Already disposed.
+            }
+
             _viewModel.Completed -= OnViewModelCompleted;
             KeyDown -= OnSplashKeyDown;
-            base.OnClosed(e);
 
-            if (Application.Current is App app)
+            if (Application.Current is App app && app.IsManagedSplash(this))
             {
                 app.OnSplashCompleted();
             }
+
+            base.OnClosed(e);
         }
     }
 }

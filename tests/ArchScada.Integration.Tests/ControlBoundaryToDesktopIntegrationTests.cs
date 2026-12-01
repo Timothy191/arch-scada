@@ -1,8 +1,10 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using ArchScada.ControlBoundary;
 using ArchScada.CoreIntegration;
+using ArchScada.Desktop.Models;
 using ArchScada.Desktop.Services;
 using ArchScada.Desktop.ViewModels;
 using Xunit;
@@ -148,5 +150,125 @@ public class ControlBoundaryToDesktopIntegrationTests : IDisposable
         IControlBoundaryEngine engineAsInterface = engine;
         Assert.NotNull(engineAsInterface);
         Assert.Same(engine.AuthorizationState, engineAsInterface.AuthorizationState);
+    }
+
+    [Fact]
+    public async Task MainShellViewModel_RunSimulatedControlAudit_ExecutesThroughControlBoundaryAndWritesAuditLog()
+    {
+        var auditLogger = new ControlAuditLogger(_auditLogPath);
+        var engine = new ControlBoundaryEngine(
+            auditLogger,
+            authorizationState: new ControlAuthorizationState(),
+            initialRules: new[]
+            {
+                new CauseAndEffectRule
+                {
+                    RuleId = "CE-SIM-CR101",
+                    EquipmentId = "CR-101",
+                    CommandType = "SIM_INTERLOCK_AUDIT",
+                    RequiredPermission = "OPERATOR_SIM_TEST",
+                    SafeState = "Stopped",
+                    RequiredInterlocks = new[] { "ILK-CR101-LUBE", "ILK-CV101-RUN" },
+                    IsApproved = true
+                }
+            });
+
+        var telemetry = new SimulatedTelemetryService(_tempDir);
+        using var bridge = new UnityBridgeService();
+        var vm = new MainShellViewModel(telemetry, bridge, offlineDemoMode: true, controlBoundary: engine);
+
+        try
+        {
+            await vm.RunSimulatedControlAuditCommand.ExecuteAsync(null);
+
+            Assert.Contains("Simulated", vm.LastControlAuditResult, StringComparison.Ordinal);
+            Assert.Contains("Simulated=True", vm.LastControlAuditResult, StringComparison.Ordinal);
+
+            var audits = auditLogger.ReadAll();
+            Assert.Single(audits);
+            Assert.True(audits[0].Simulated);
+            Assert.Equal("CR-101", audits[0].Equipment);
+            Assert.Equal("SIM_INTERLOCK_AUDIT", audits[0].Command);
+        }
+        finally
+        {
+            telemetry.Stop();
+        }
+    }
+
+    [Fact]
+    public async Task MainShellViewModel_ControlBoundary_RejectsAuditWhenNoApprovedRuleExists()
+    {
+        var auditLogger = new ControlAuditLogger(_auditLogPath);
+        var engine = new ControlBoundaryEngine(
+            auditLogger,
+            authorizationState: new ControlAuthorizationState(),
+            initialRules: Array.Empty<CauseAndEffectRule>());
+
+        var telemetry = new SimulatedTelemetryService(_tempDir);
+        using var bridge = new UnityBridgeService();
+        var vm = new MainShellViewModel(telemetry, bridge, offlineDemoMode: true, controlBoundary: engine);
+
+        try
+        {
+            await vm.RunSimulatedControlAuditCommand.ExecuteAsync(null);
+
+            Assert.Contains("Blocked", vm.LastControlAuditResult, StringComparison.Ordinal);
+
+            var audits = auditLogger.ReadAll();
+            Assert.Single(audits);
+            Assert.True(audits[0].Simulated);
+            Assert.Equal("CR-101", audits[0].Equipment);
+        }
+        finally
+        {
+            telemetry.Stop();
+        }
+    }
+
+    [Fact]
+    public async Task DeploymentReadinessService_ControlSafetyGate_ValidatesControlBoundaryAndAuditTrail()
+    {
+        using var bridge = new UnityBridgeService();
+        var readiness = new DeploymentReadinessService(bridge);
+
+        var secCheck = readiness.Checks.Single(c => c.Id == "sec");
+        var (state, detail) = await secCheck.ExecuteAsync(CancellationToken.None);
+
+        Assert.Equal(StartupCheckState.Passed, state);
+        Assert.False(string.IsNullOrWhiteSpace(detail));
+    }
+
+    [Fact]
+    public void MainShellViewModel_OperatorAuthService_SwitchesRolesWithoutHardcodedPins()
+    {
+        var telemetry = new SimulatedTelemetryService(_tempDir);
+        using var bridge = new UnityBridgeService();
+        var vm = new MainShellViewModel(telemetry, bridge, offlineDemoMode: true);
+
+        try
+        {
+            vm.SwitchOperatorCommand.Execute("supervisor1");
+            Assert.Equal(OperatorRole.ShiftSupervisor, vm.OperatorAuth.CurrentRole);
+            Assert.True(vm.OperatorAuth.CanShelveAlarms);
+            Assert.True(vm.OperatorAuth.CanAcknowledgeAlarms);
+            Assert.True(vm.OperatorAuth.CanChangeOptimizationMode);
+
+            vm.SwitchOperatorCommand.Execute("viewer1");
+            Assert.Equal(OperatorRole.Viewer, vm.OperatorAuth.CurrentRole);
+            Assert.False(vm.OperatorAuth.CanShelveAlarms);
+            Assert.False(vm.OperatorAuth.CanAcknowledgeAlarms);
+            Assert.False(vm.OperatorAuth.CanChangeOptimizationMode);
+
+            vm.SwitchOperatorCommand.Execute("operator1");
+            Assert.Equal(OperatorRole.Operator, vm.OperatorAuth.CurrentRole);
+            Assert.False(vm.OperatorAuth.CanShelveAlarms);
+            Assert.True(vm.OperatorAuth.CanAcknowledgeAlarms);
+            Assert.True(vm.OperatorAuth.CanChangeOptimizationMode);
+        }
+        finally
+        {
+            telemetry.Stop();
+        }
     }
 }

@@ -9,6 +9,7 @@ using ArchScada.Desktop.Services;
 
 namespace ArchScada.Desktop.Tests;
 
+[Collection(AvaloniaUiTestCollection.Name)]
 public class Plant3DTests
 {
     [Fact]

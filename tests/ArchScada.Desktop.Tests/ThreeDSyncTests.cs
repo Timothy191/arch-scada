@@ -6,6 +6,7 @@ using Xunit;
 
 namespace ArchScada.Desktop.Tests;
 
+[Collection(AvaloniaUiTestCollection.Name)]
 public sealed class ThreeDSyncTests
 {
     private static string ResolveRepoPath(params string[] relativeParts)
