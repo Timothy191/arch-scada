@@ -1336,36 +1336,6 @@ def build_filter_press_fp501(output_dir):
     export_glb(output_dir, "filter_press_fp501.glb")
 
 
-def build_overband_magnet_om101(output_dir):
-    """OM-101: Self-Cleaning Cross-Belt Tramp Iron Overband Magnet & Gantry Hoist Frame."""
-    clear_scene()
-    p = make_palette()
-    mag_red = make_material("MagnetCoreRed", "#DC2626", metallic=0.45, roughness=0.35)
-
-    # 4-Column A-Frame straddle gantry with I-beam hoist trolley
-    for sx in (-1.05, 1.05):
-        for sy in (-1.15, 1.15):
-            add_h_column(f"OM_Col_{sx}_{sy}", sx, sy, 0.0, 2.75, 0.15, p["dark_steel"])
-    add_box("OM_TopBeamN", (0.0, 1.15, 2.82), (2.35, 0.22, 0.24), p["safety_yellow"], bevel=0.015)
-    add_box("OM_TopBeamS", (0.0, -1.15, 2.82), (2.35, 0.22, 0.24), p["safety_yellow"], bevel=0.015)
-    add_box("OM_CrossHoistBeam", (0.0, 0.0, 2.82), (0.35, 2.55, 0.26), p["safety_yellow"], bevel=0.015)
-
-    # Suspended permanent/electromagnet box + cleated self-cleaning rubber cross-belt & twin pulleys
-    add_box("OM_MagnetCore", (0.0, 0.0, 1.85), (1.18, 1.55, 0.62), mag_red, bevel=0.03)
-    add_box("OM_CleatedBelt", (0.0, 0.0, 1.85), (1.28, 1.98, 0.74), p["rubber"], bevel=0.025)
-    for py in (-0.96, 0.96):
-        add_cyl(f"OM_Pulley_{py}", (0.0, py, 1.85), 0.34, 1.24, p["manganese"], verts=22, rot=(0, math.pi / 2, 0), bevel=0.01)
-    add_electric_motor("OM_DriveMotor", (0.72, 0.96, 1.85), 0.20, 0.48, "X", p["motor_blue"], p["dark_steel"], p["safety_yellow"])
-
-    # 4 Suspension turnbuckle rods & tramp-iron discard bin at +Y side
-    for sx in (-0.52, 0.52):
-        for sy in (-0.65, 0.65):
-            add_cyl(f"OM_Hanger_{sx}_{sy}", (sx, sy, 2.38), 0.035, 0.88, p["chrome"], verts=12)
-    add_frustum_box("OM_TrampBin", -0.55, 0.55, 1.18, 1.88, 0.05, 0.85, 0.14, 0.14, p["dark_steel"], bevel=0.02)
-
-    export_glb(output_dir, "overband_magnet_om101.glb")
-
-
 def build_dust_collector_dc101(output_dir):
     """DC-101: Pulse-Jet Baghouse Dust Collector with Hoppers, Exhaust Fan, Stack & Ductwork."""
     clear_scene()
@@ -1397,31 +1367,6 @@ def build_dust_collector_dc101(output_dir):
     add_caged_ladder("DC_Ladder", -1.42, -1.22, 0.0, 3.55, (-1, 0), p["dark_steel"], p["safety_yellow"])
 
     export_glb(output_dir, "dust_collector_dc101.glb")
-
-
-def build_train_loadout_silo_tls401(output_dir):
-    """TLS-401 / LD-601: Rapid Rail/Truck Flood-Loading Loadout Tower, Surge Silo & Telescopic Chute."""
-    clear_scene()
-    p = make_palette()
-
-    # 4 Heavy drive-through portal columns allowing haul trucks / rail cars underneath
-    for sx in (-1.35, 1.35):
-        for sy in (-1.35, 1.35):
-            add_h_column(f"TLS_Col_{sx}_{sy}", sx, sy, 0.0, 2.45, 0.22, p["dark_steel"])
-    add_walkway_deck("TLS_LoadDeck", 0.0, 0.0, 3.10, 3.10, 2.48, p["walkway_steel"], p["safety_yellow"], rails="NESW")
-
-    # Conical mass-flow hopper, cylindrical concrete/steel surge bin & penthouse headhouse
-    add_cone("TLS_DischargeCone", (0.0, 0.0, 2.15), 0.42, 1.38, 1.15, p["manganese"], verts=28, bevel=0.015)
-    add_cyl("TLS_SiloCylinder", (0.0, 0.0, 3.72), 1.38, 2.05, p["cladding"], verts=32, bevel=0.02)
-    add_cyl("TLS_SiloRoofRim", (0.0, 0.0, 4.78), 1.44, 0.14, p["safety_yellow"], verts=32)
-    add_box("TLS_Penthouse", (0.0, 0.0, 5.22), (1.85, 1.65, 0.78), p["dark_steel"], bevel=0.025)
-
-    # Telescopic flood-loading chute + hydraulic radial clam-shell gate & batch weigh-bin load cells
-    add_cyl("TLS_TelescopicChute", (0.0, 0.0, 1.18), 0.36, 1.10, p["safety_yellow"], verts=22, bevel=0.01)
-    add_box("TLS_GateActuatorFrame", (0.0, 0.0, 1.58), (1.12, 1.12, 0.28), p["dark_steel"], bevel=0.015)
-    add_caged_ladder("TLS_Ladder", 1.58, 0.0, 0.0, 4.82, (1, 0), p["dark_steel"], p["safety_yellow"])
-
-    export_glb(output_dir, "train_loadout_silo_tls401.glb")
 
 
 def build_mcc_substation_mcc101(output_dir):
@@ -1479,14 +1424,12 @@ def main():
     build_magnetite_tank(output_dir)
     build_magnetic_separator(output_dir)
 
-    # New 8 CHPP specialized 3D models (24 total industrial GLB models)
+    # New 6 CHPP specialized 3D models (22 total industrial GLB models)
     build_dmc_cyclone_dmc301(output_dir)
     build_pgnaa_analyzer_an601(output_dir)
     build_centrifuge_dryer_cf501(output_dir)
     build_filter_press_fp501(output_dir)
-    build_overband_magnet_om101(output_dir)
     build_dust_collector_dc101(output_dir)
-    build_train_loadout_silo_tls401(output_dir)
     build_mcc_substation_mcc101(output_dir)
 
 

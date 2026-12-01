@@ -119,6 +119,6 @@ Custom target directories can be specified with `--prefix <dir>` (default `~/.lo
 - **PLC Simulator CLI**: Installed at `~/.local/bin/archscada-plc-sim` (supports `--self-test` for automated verification).
 
 ## Git Workflow
-- Working branch: `develop`
+- Working branch: `master`
 - Follow conventional commits: `feat(...)`, `fix(...)`, `docs(...)`, `chore(...)`
 - Never commit credentials, secrets, or `.env*` files

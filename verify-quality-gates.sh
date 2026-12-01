@@ -93,8 +93,8 @@ import sys
 export_dir = os.path.join("ArchScada", "Assets", "3D", "Exported")
 glb_paths = sorted(glob.glob(os.path.join(export_dir, "*.glb")))
 
-if len(glb_paths) != 24:
-    print(f"ERROR: Expected 24 .glb files in {export_dir}, found {len(glb_paths)}", file=sys.stderr)
+if len(glb_paths) != 22:
+    print(f"ERROR: Expected 22 .glb files in {export_dir}, found {len(glb_paths)}", file=sys.stderr)
     sys.exit(1)
 
 exported_names = sorted(os.path.basename(p) for p in glb_paths)
@@ -132,13 +132,13 @@ if web_refs != exported_names:
     sys.exit(1)
 
 glb_count = len(glb_paths)
-print(f"Verified {glb_count}/24 glTF v2 .glb files (>8 KB) matching Plant3DSceneData.cs and DigitalTwin3D.cshtml.")
+print(f"Verified {glb_count}/22 glTF v2 .glb files (>8 KB) matching Plant3DSceneData.cs and DigitalTwin3D.cshtml.")
 
 # Web tier: Meshopt-compressed GLBs served by ScadaWeb (masters above stay uncompressed for SharpGLTF).
 web_dir = os.path.join("ArchScada", "Assets", "3D", "ExportedWeb")
 web_paths = sorted(glob.glob(os.path.join(web_dir, "*.glb")))
 if sorted(os.path.basename(p) for p in web_paths) != exported_names:
-    print(f"ERROR: {web_dir} must contain the same 24 .glb names as {export_dir} (run deploy/scripts/optimize-web-glbs.sh)", file=sys.stderr)
+    print(f"ERROR: {web_dir} must contain the same 22 .glb names as {export_dir} (run deploy/scripts/optimize-web-glbs.sh)", file=sys.stderr)
     sys.exit(1)
 web_total = 0
 for path in web_paths:
@@ -152,7 +152,7 @@ for path in web_paths:
 if web_total >= 3.5 * 1024 * 1024:
     print(f"ERROR: {web_dir} total {web_total} bytes >= 3.5 MiB", file=sys.stderr)
     sys.exit(1)
-print(f"Verified {len(web_paths)}/24 Meshopt web-tier glTF v2 .glb files, total {web_total / 1048576:.2f} MiB (< 3.5 MiB).")
+print(f"Verified {len(web_paths)}/22 Meshopt web-tier glTF v2 .glb files, total {web_total / 1048576:.2f} MiB (< 3.5 MiB).")
 PY
 if [[ -f "./deploy/scripts/shader_polyhaven_mcp.py" ]]; then
   MCP_PY="${BLENDER_MCP_PYTHON:-$HOME/.local/share/uv/tools/blender-mcp/bin/python}"
@@ -291,9 +291,9 @@ for GLB_NAME in $(cd ArchScada/Assets/3D/ExportedWeb && ls *.glb); do
   rm -f "$GLB_TMP"
   GLB_COUNT=$((GLB_COUNT + 1))
 done
-[[ "$GLB_COUNT" -eq 24 ]] || { echo "ERROR: expected 24 /models3d GLB endpoints, checked ${GLB_COUNT}" >&2; exit 1; }
+[[ "$GLB_COUNT" -eq 22 ]] || { echo "ERROR: expected 22 /models3d GLB endpoints, checked ${GLB_COUNT}" >&2; exit 1; }
 [[ "$WEB_TOTAL_BYTES" -lt 3500000 ]] || { echo "ERROR: /models3d GLB transfer total ${WEB_TOTAL_BYTES} bytes >= 3500000" >&2; exit 1; }
-echo "Verified ${GLB_COUNT}/24 /models3d/*.glb endpoints (HTTP 200, glTF header), total ${WEB_TOTAL_BYTES} bytes (< 3500000)."
+echo "Verified ${GLB_COUNT}/22 /models3d/*.glb endpoints (HTTP 200, glTF header), total ${WEB_TOTAL_BYTES} bytes (< 3500000)."
 
 # Headless browser WebGL render assertion (SwiftShader software GL): page loads, no crash,
 # 3D canvas initialises and the 2D fallback banner stays hidden.

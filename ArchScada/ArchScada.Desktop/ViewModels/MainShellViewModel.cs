@@ -208,7 +208,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string GlbEngineSummaryText { get; set; } =
-        "24/24 glTF 2.0 PBR Models (5.38 MiB) · 111 Interactive Nodes (29 GA + 71 Sub-Equipment + 11 Pipes) · SharpGLTF + Split-Sum BRDF LUT + Karis HDR Bloom";
+        "22/22 glTF 2.0 PBR Models (5.06 MiB) · 109 Interactive Nodes (29 GA + 69 Sub-Equipment + 11 Pipes) · SharpGLTF + Split-Sum BRDF LUT + Karis HDR Bloom";
 
     public Unity3DEffectSettings UnityEffects { get; } = new();
 
@@ -1126,7 +1126,6 @@ public partial class MainShellViewModel : ViewModelBase
             ("DRC-101", "Double Roller Crusher & Hopper",      "Crusher",    "CR-101", "Throughput",   "t/h",   160.0,   530.0, "CV-104"),
             ("BN-201",  "Plant Feed Surge Bin (60t)",          "Silo",       "SL-601", "Surge Level",  "%",      15.0,    68.0, "CV-202"),
             ("DS-201",  "Wet Desliming Screen (0.5mm)",        "Screen",     "SC-102", "Vibration",    "mm/s",   45.0,    14.2, "CV-203"),
-            ("OM-101",  "Cross-Belt Tramp Iron Magnet",        "Magnet",     "CV-101", "Field Flux",   "Gauss",  18.5,   950.0, "JC-101"),
             ("DC-101",  "Pulse-Jet Baghouse Dust Collector",   "DustFilter", "SC-102", "Exhaust Flow", "Nm³/h",  55.0, 24000.0, "CV-105"),
             ("MCC-101", "CHPP E-House Substation (3.3 MVA)",   "Substation", "CR-101", "Bus Load",     "MVA",    22.0,     2.65, "JC-101"),
             ("CV-103",  "Primary Crushed Transfer Conveyor",   "Conveyor",   "CV-101", "Belt Speed",   "m/s",    55.0,     2.75, "DRC-101"),

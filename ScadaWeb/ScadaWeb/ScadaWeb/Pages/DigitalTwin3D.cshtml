@@ -634,10 +634,10 @@
             <div class="kpi-chip"><span class="k">Med SG</span><span class="v" id="kpi-sg">1.52</span></div>
             <div class="kpi-chip"><span class="k">Water</span><span class="v" id="kpi-water">87.4%</span></div>
             <div class="kpi-chip"><span class="k">Ash</span><span class="v" id="kpi-ash">9.40%</span></div>
-            <div class="kpi-chip"><span class="k">GLB</span><span class="v" id="kpi-glb">0/24</span></div>
+            <div class="kpi-chip"><span class="k">GLB</span><span class="v" id="kpi-glb">0/22</span></div>
             <div class="kpi-chip"><span class="k">FPS</span><span class="v" id="kpi-fps">--</span></div>
             <div class="kpi-chip" id="chip-draws" title="Real-time WebGL draw calls per frame (renderer.info.render.calls)"><span class="k">Draws</span><span class="v" id="kpi-draws">--</span></div>
-            <div class="kpi-chip" id="chip-meshopt" title="24/24 web-tier GLBs served with EXT_meshopt_compression"><span class="k">Meshopt</span><span class="v" id="kpi-meshopt">--</span></div>
+            <div class="kpi-chip" id="chip-meshopt" title="22/22 web-tier GLBs served with EXT_meshopt_compression"><span class="k">Meshopt</span><span class="v" id="kpi-meshopt">--</span></div>
         </div>
 
         <div class="toolbar-actions">
@@ -782,7 +782,7 @@
             </div>
 
             <div class="insp-card">
-                <h4>All 111 Interactive Items (18 Machines · 11 Conveyors · 71 Sub-Equipment · 11 Pipes · 24 GLBs)</h4>
+                <h4>All 109 Interactive Items (18 Machines · 11 Conveyors · 69 Sub-Equipment · 11 Pipes · 22 GLBs)</h4>
                 <div class="node-directory" id="node-directory"></div>
             </div>
         </div>
@@ -908,12 +908,12 @@ const SUB_EQUIPMENT_NODES = [
     { id: "VALVE-302", parentId: "WP-301", stage: "Wash Plant & Medium Recovery (WP-301)", ga: "SC-302 Under-Screen Discard Medium Drain Valve", type: "Medium Drain Valve", pos: [0.15, 1.05, -8.75], half: [0.24, 0.24, 0.24], labelH: 0.68, color: "#14B8A6", spec: "DN150 rubber-lined pinch/knife valve", principle: "Balances drained medium partitioning from the SC-302 discard under-tank into the BK-301 drip bucket.", desc: "Drain control valve on the SC-302 under-screen collection tank.", up: ["SC-302"], down: ["BK-301"], scada: "CV-501", nomTph: 320, plc: "Direct PLC: PP203 (Modbus 10.10.2.24:502 · Cnl 231)" },
     { id: "PT-301", parentId: "WP-301", stage: "Wash Plant & Medium Recovery (WP-301)", ga: "DMC-301 West Feed Inlet Pressure Transmitter", type: "Pressure Transmitter", pos: [-4.6, 5.18, -8.05], half: [0.24, 0.24, 0.24], labelH: 0.72, color: "#10B981", spec: "0–400 kPa diaphragm seal · target 185 kPa", principle: "Monitors tangential cyclone inlet head pressure on the PIPE-304 top-side inlet manifold just ahead of DMC-301 to ensure sharp SG 1.52 separation cutpoint.", desc: "Diaphragm-isolated pressure transmitter mounted on PIPE-304 right before the DMC-301 inlet.", up: ["PP-301","PIPE-304"], down: ["DMC-301"], scada: "DM-301", nomTph: 510, plc: "Direct PLC: TK301/DMC (Modbus 10.10.3.31:502 · Cnl 304–305)" },
     { id: "VALVE-305", parentId: "WP-301", stage: "Wash Plant & Medium Recovery (WP-301)", ga: "WP-301 Clarified Spray Header Isolation Valve", type: "Actuated Butterfly Valve", pos: [-0.65, 2.92, -9.28], half: [0.24, 0.24, 0.24], labelH: 0.68, color: "#38BDF8", spec: "DN100 actuated butterfly valve", principle: "Shuts off clarified rinse water to the 5 overhead WP-301 spray bars when wash screens are stopped.", desc: "Isolation valve feeding the overhead SPRAY-301 manifold.", up: ["PIPE-307"], down: ["SPRAY-301"], scada: "PP-203", nomTph: 180, plc: "Direct PLC: TK301/DMC (Modbus 10.10.3.31:502 · Cnl 303)" },
-    { id: "OM-101", parentId: "CV-101", stage: "Stage 2 — Initial Separation", ga: "CV-101 Cross-Belt Self-Cleaning Tramp Iron Magnet", type: "Overband Tramp Magnet", glb: "overband_magnet_om101.glb", pos: [-13.8, 3.35, 1.35], half: [0.85, 0.85, 0.75], labelH: 2.1, color: "#DC2626", spec: "1.4 m × 2.0 m cross-belt · 950 Gauss · self-cleaning", principle: "Extracts ferromagnetic roof bolts, drill steel and bucket teeth from +75 mm ROM lumps on CV-101 ahead of Primary Jaw Crusher JC-101.", desc: "Gantry-suspended self-cleaning overband magnet straddling CV-101 with tramp-iron discard chute.", up: ["VF-101","CV-101"], down: ["JC-101"], scada: "CV-101", nomTph: 420, plc: "Direct PLC: CV101 (Modbus 10.10.1.13:502 · Cnl 121–122)" },
+
     { id: "DC-101", parentId: "SS-101", stage: "Stage 6 — Central Sizing Screen", ga: "Crushing & Screening Pulse-Jet Baghouse Dust Collector", type: "Baghouse Dust Collector", glb: "dust_collector_dc101.glb", pos: [-9.8, 0, 3.6], half: [1.25, 1.85, 1.15], labelH: 4.05, color: "#F59E0B", spec: "24,000 Nm³/h · 144 PTFE filter bags · <10 mg/Nm³", principle: "Draws fugitive coal dust from JC-101, DRC-101 and SS-101 transfer hoods through pulse-jet filter bags with rotary airlock fines return.", desc: "Pulse-jet baghouse dust extraction unit with twin pyramidal hoppers, ID fan and clean-air stack.", up: ["JC-101","DRC-101","SS-101"], down: ["CV-105"], scada: "SC-102", nomTph: 140, plc: "Direct PLC: SC102 (Modbus 10.10.1.12:502 · Cnl 111–112)" },
     { id: "CF-501", parentId: "WP-301", stage: "Wash Plant & Medium Recovery", ga: "Clean Coal Vibratory Screen-Bowl Centrifuge", type: "Screen-Bowl Centrifuge", glb: "centrifuge_dryer_cf501.glb", pos: [-5.4, 0, -4.1], half: [1.4, 1.15, 1.05], labelH: 2.55, color: "#D97706", spec: "Ø 1100 × 2200 mm bowl · 195 kW · 650 G centrifugal", principle: "Mechanically dewaters washed clean coal from WP-301 / SC-301 down to 8.6% surface moisture prior to CV-301 product stacking.", desc: "High-G vibratory screen-bowl dewatering centrifuge on spring-isolated inertia skid.", up: ["WP-301","SC-301"], down: ["CV-301"], scada: "CF-501", nomTph: 410, plc: "Direct PLC: CF501 (Modbus 10.10.5.51:502 · Cnl 501–503)" },
-    { id: "AN-601", parentId: "CV-301", stage: "Wash Plant & Medium Recovery", ga: "CV-301 Cross-Belt PGNAA Online Coal Quality Analyzer", type: "PGNAA Elemental Analyzer", glb: "pgnaa_analyzer_an601.glb", pos: [-6.8, 0.65, -5.2], half: [1.15, 1.35, 1.15], labelH: 2.85, color: "#F59E0B", spec: "Cf-252 / BGO detector · real-time Ash %, Moisture % & CV", principle: "Continuously scans the full cross-section of clean product coal on CV-301 via Prompt Gamma Neutron Activation Analysis every 60 seconds.", desc: "Straddle-mounted radiation-shielded PGNAA analyzer bridge over Clean Product Conveyor CV-301.", up: ["CV-301","CF-501"], down: ["TLS-401","SP-301"], scada: "AN-601", nomTph: 410, plc: "Direct PLC: AN601 (Modbus 10.10.6.61:502 · Cnl 601–603)" },
+    { id: "AN-601", parentId: "CV-301", stage: "Wash Plant & Medium Recovery", ga: "CV-301 Cross-Belt PGNAA Online Coal Quality Analyzer", type: "PGNAA Elemental Analyzer", glb: "pgnaa_analyzer_an601.glb", pos: [-6.8, 0.65, -5.2], half: [1.15, 1.35, 1.15], labelH: 2.85, color: "#F59E0B", spec: "Cf-252 / BGO detector · real-time Ash %, Moisture % & CV", principle: "Continuously scans the full cross-section of clean product coal on CV-301 via Prompt Gamma Neutron Activation Analysis every 60 seconds.", desc: "Straddle-mounted radiation-shielded PGNAA analyzer bridge over Clean Product Conveyor CV-301.", up: ["CV-301","CF-501"], down: ["SP-301"], scada: "AN-601", nomTph: 410, plc: "Direct PLC: AN601 (Modbus 10.10.6.61:502 · Cnl 601–603)" },
     { id: "FP-501", parentId: "TK-201", stage: "Wash Plant & Medium Recovery", ga: "Tailings Recessed-Plate High-Pressure Filter Press", type: "Tailings Filter Press", glb: "filter_press_fp501.glb", pos: [-8.8, 0, -14.8], half: [2.15, 1.38, 1.15], labelH: 2.95, color: "#38BDF8", spec: "120 recessed plates · 1500 × 1500 mm · 16 bar squeeze", principle: "Dewaters thickened TK-201 underflow slurry from PP-201/PP-202 into dry handleable filter cake (<19% moisture) while returning filtrate water.", desc: "Automatic recessed-plate tailings filter press closing the zero-liquid-discharge water loop.", up: ["TK-201","PP-201","PP-202"], down: ["CV-302","SP-302"], scada: "FP-501", nomTph: 100, plc: "Direct PLC: FP501 (Modbus 10.10.5.52:502 · Cnl 511–512)" },
-    { id: "TLS-401", parentId: "SP-301", stage: "Wash Plant & Medium Recovery", ga: "Rapid Rail & Haul-Truck Flood-Loading Loadout Silo", type: "Rapid Loadout Silo", glb: "train_loadout_silo_tls401.glb", pos: [-12.6, 0, -4.8], half: [1.6, 2.75, 1.6], labelH: 5.75, color: "#F59E0B", spec: "1,850 t/h batch weigh-bin · telescopic flood chute", principle: "Buffers certified clean product coal from SP-301 / CV-301 and flood-loads unit-train wagons and highway haul trucks via dual load-cell batch gates.", desc: "Drive-through steel portal rapid loadout tower with conical mass-flow surge silo and telescopic chute.", up: ["CV-301","SP-301","AN-601"], down: [], scada: "LD-601", nomTph: 410, plc: "Direct PLC: LD601 (Modbus 10.10.6.62:502 · Cnl 611–612)" },
+
     { id: "MCC-101", parentId: "SS-101", stage: "Stage 6 — Central Sizing Screen", ga: "CHPP Containerized E-House Substation & 3.3 MVA Transformer", type: "MCC E-House & Substation", glb: "mcc_substation_mcc101.glb", pos: [6.8, 0, 4.2], half: [2.35, 1.45, 1.45], labelH: 3.15, color: "#D97706", spec: "11 kV / 690 V · 3.3 MVA oil transformer · VFD & PLC lineup", principle: "Supplies 690 V/400 V motor control centers, VFD regenerative drives and dual-redundant Modbus TCP PLC racks across all 6 CHPP stages.", desc: "Pressurized E-House electrical substation with HVAC units and bunded outdoor step-down transformer.", up: [], down: ["JC-101","DRC-101","SS-101","WP-301","TK-201"], scada: "CR-101", nomTph: 650, plc: "Direct PLC: CR101 (Modbus 10.10.1.11:502 · Cnl 101–103)" }
 ];
 
@@ -982,7 +982,7 @@ const FOUNDATION_PADS = [
 const WEB_TIER_GLB_BYTES = 1201948;
 const MASTER_GLB_BYTES = 5633432;
 const BYTES_PER_MIB = 1024 * 1024;
-const GLB_TOTAL_COUNT = 24;
+const GLB_TOTAL_COUNT = 22;
 
 // Compass: world North = -Z, East = +X (Front View (South) camera sits on +Z looking North)
 const COMPASS_POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -2758,7 +2758,7 @@ try {
         drc.extras = { rolls };
     }
 
-    // Load all 24 .glb models from /models3d/{fileName}
+    // Load all 22 .glb models from /models3d/{fileName}
     const gltfLoader = new GLTFLoader();
     if (MeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
     updateMeshoptBadge(Boolean(MeshoptDecoder));
@@ -2857,7 +2857,7 @@ try {
         }).catch(() => {});
     }
 
-    // Preload conveyor_segment.glb and load standalone sub-equipment GLB models so all 24 GLB assets are active
+    // Preload conveyor_segment.glb and load standalone sub-equipment GLB models so all 22 GLB assets are active
     loadGlb("conveyor_segment.glb").catch(() => {});
     const subGlbMap = new Map();
     for (const sn of SUB_EQUIPMENT_NODES) {
@@ -3146,14 +3146,12 @@ try {
             let ox = 0, oy = 0, oz = 0, ry = 0, sx = 1;
             if (live) {
                 switch (entry.id) {
-                    case "OM-101": // magnetic cross-belt hum + belt oscillation
-                        oz = Math.sin(t * 3.2) * 0.04; oy = Math.sin(t * 22) * 0.008; break;
+
                     case "CF-501": // high-frequency vibratory dewatering + rotational harmonic
                         ox = Math.sin(t * 58) * 0.012; oy = Math.cos(t * 61) * 0.010; ry = Math.sin(t * 34) * 0.012; break;
                     case "FP-501": // hydraulic plate-compression breathing along longitudinal axis
                         sx = 1 + 0.015 * Math.sin(t * 0.9); ox = (sx - 1) * 0.5; break;
-                    case "TLS-401": // flood-loading chute / gate vibration
-                        oy = Math.sin(t * 2.4) * 0.05 + Math.sin(t * 31) * 0.006; break;
+
                     case "DC-101": { // periodic pulse-jet cleaning pulse
                         const ph = (t % 4) / 4;
                         oy = ph < 0.06 ? Math.sin(ph / 0.06 * Math.PI) * 0.03 : 0;

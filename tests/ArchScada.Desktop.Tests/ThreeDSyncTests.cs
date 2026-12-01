@@ -157,7 +157,7 @@ public sealed class ThreeDSyncTests
 
         var masterNames = Directory.GetFiles(masterDir, "*.glb").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToList();
         var webFiles = Directory.GetFiles(webDir, "*.glb").OrderBy(n => n, StringComparer.Ordinal).ToList();
-        Assert.Equal(24, webFiles.Count);
+        Assert.Equal(22, webFiles.Count);
         Assert.Equal(masterNames, webFiles.Select(Path.GetFileName).ToList());
 
         long total = 0;
@@ -182,7 +182,7 @@ public sealed class ThreeDSyncTests
 
         var text = File.ReadAllText(usdPath);
         var nodes = Plant3DSceneData.InteractiveNodes;
-        Assert.Equal(111, nodes.Count);
+        Assert.Equal(109, nodes.Count);
 
         var missing = nodes
             .Select(n => n.Id)
@@ -195,7 +195,7 @@ public sealed class ThreeDSyncTests
     public void ExportedGlbModels_MustAllLoadViaSharpGltfWithValidGeometry()
     {
         var meshes = Plant3DSceneData.LoadAllGlbMeshes();
-        Assert.True(meshes.Count >= 24, $"Expected at least 24 loaded GLB models, found {meshes.Count}");
+        Assert.True(meshes.Count >= 22, $"Expected at least 22 loaded GLB models, found {meshes.Count}");
 
         foreach (var (fileName, mesh) in meshes)
         {

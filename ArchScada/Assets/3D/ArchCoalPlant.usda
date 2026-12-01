@@ -3,9 +3,9 @@
     customLayerData = {
         dictionary archscada = {
             string generator = "deploy/scripts/generate_openusd_plant.py"
-            int glbAssetCount = 24
-            string[] glbAssets = ["central_sizing_screen_ss101.glb", "centrifugal_pump.glb", "centrifuge_dryer_cf501.glb", "conveyor_segment.glb", "desliming_screen_ds201.glb", "dmc_cyclone_dmc301.glb", "double_roll_crusher_drc101.glb", "dust_collector_dc101.glb", "feeder_bin_bn101.glb", "filter_press_fp501.glb", "jaw_crusher_jc101.glb", "magnetic_separator_ms301.glb", "magnetite_tank_tk301.glb", "mcc_substation_mcc101.glb", "overband_magnet_om101.glb", "pgnaa_analyzer_an601.glb", "stockpile_cone.glb", "surge_bin_bn201.glb", "thickener_tk201.glb", "train_loadout_silo_tls401.glb", "vibro_feeder_vf101.glb", "wash_plant_module_wp301.glb", "wheel_loader_bucket.glb", "wheel_loader_chassis.glb"]
-            int interactiveNodes = 111
+            int glbAssetCount = 22
+            string[] glbAssets = ["central_sizing_screen_ss101.glb", "centrifugal_pump.glb", "centrifuge_dryer_cf501.glb", "conveyor_segment.glb", "desliming_screen_ds201.glb", "dmc_cyclone_dmc301.glb", "double_roll_crusher_drc101.glb", "dust_collector_dc101.glb", "feeder_bin_bn101.glb", "filter_press_fp501.glb", "jaw_crusher_jc101.glb", "magnetic_separator_ms301.glb", "magnetite_tank_tk301.glb", "mcc_substation_mcc101.glb", "pgnaa_analyzer_an601.glb", "stockpile_cone.glb", "surge_bin_bn201.glb", "thickener_tk201.glb", "vibro_feeder_vf101.glb", "wash_plant_module_wp301.glb", "wheel_loader_bucket.glb", "wheel_loader_chassis.glb"]
+            int interactiveNodes = 109
         }
     }
     defaultPrim = "ArchCoalPlant"
@@ -5429,41 +5429,6 @@ def Xform "ArchCoalPlant"
             }
         }
 
-        def Xform "OM_101"
-        {
-            custom string archscada:category = "Overband Tramp Magnet"
-            custom string archscada:description = "Gantry-suspended self-cleaning overband magnet straddling CV-101 with tramp-iron discard chute."
-            custom string archscada:dimensionsSpec = "1.4 m × 2.0 m cross-belt · 950 Gauss · self-cleaning"
-            custom string archscada:displayName = "CV-101 Cross-Belt Self-Cleaning Tramp Iron Magnet"
-            custom string[] archscada:downstreamIds = ["JC-101"]
-            custom string archscada:glbAsset = "overband_magnet_om101.glb"
-            custom asset archscada:glbAssetPath = @./Exported/overband_magnet_om101.glb@
-            custom float3 archscada:halfExtents = (0.85, 0.85, 0.75)
-            custom string archscada:mechanicalPrinciple = "Extracts ferromagnetic roof bolts, drill steel and bucket teeth from +75 mm ROM lumps on CV-101 ahead of Primary Jaw Crusher JC-101."
-            custom string archscada:nodeId = "OM-101"
-            custom string archscada:nodeKind = "sub"
-            custom string archscada:plcChannelMapping = "Direct PLC: CV101 (Modbus 10.10.1.13:502 · Cnl 121–122)"
-            custom string archscada:plcDeviceNum = "CV101"
-            custom string archscada:scadaTag = "CV-101"
-            custom string archscada:stage = "Stage 2 — Initial Separation"
-            custom string[] archscada:upstreamIds = ["VF-101", "CV-101"]
-            double3 xformOp:translate = (-13.8, 3.35, 1.35)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-
-            def Mesh "Body" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                uniform bool doubleSided = 1
-                float3[] extent = [(-0.85, 0, -0.75), (0.85, 1.7, 0.75)]
-                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
-                int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 4, 7, 3, 1, 2, 6, 5, 0, 1, 5, 4, 3, 7, 6, 2]
-                rel material:binding = </ArchCoalPlant/Materials/SafetyYellow>
-                point3f[] points = [(-0.85, 0, -0.75), (0.85, 0, -0.75), (0.85, 1.7, -0.75), (-0.85, 1.7, -0.75), (-0.85, 0, 0.75), (0.85, 0, 0.75), (0.85, 1.7, 0.75), (-0.85, 1.7, 0.75)]
-                color3f[] primvars:displayColor = [(0.8627451, 0.14901961, 0.14901961)]
-                uniform token subdivisionScheme = "none"
-            }
-        }
 
         def Xform "DC_101"
         {
@@ -5543,7 +5508,7 @@ def Xform "ArchCoalPlant"
             custom string archscada:description = "Straddle-mounted radiation-shielded PGNAA analyzer bridge over Clean Product Conveyor CV-301."
             custom string archscada:dimensionsSpec = "Cf-252 / BGO detector · real-time Ash %, Moisture % & CV"
             custom string archscada:displayName = "CV-301 Cross-Belt PGNAA Online Coal Quality Analyzer"
-            custom string[] archscada:downstreamIds = ["TLS-401", "SP-301"]
+            custom string[] archscada:downstreamIds = ["SP-301"]
             custom string archscada:glbAsset = "pgnaa_analyzer_an601.glb"
             custom asset archscada:glbAssetPath = @./Exported/pgnaa_analyzer_an601.glb@
             custom float3 archscada:halfExtents = (1.15, 1.35, 1.15)
@@ -5609,41 +5574,6 @@ def Xform "ArchCoalPlant"
             }
         }
 
-        def Xform "TLS_401"
-        {
-            custom string archscada:category = "Rapid Loadout Silo"
-            custom string archscada:description = "Drive-through steel portal rapid loadout tower with conical mass-flow surge silo and telescopic chute."
-            custom string archscada:dimensionsSpec = "1,850 t/h batch weigh-bin · telescopic flood chute"
-            custom string archscada:displayName = "Rapid Rail & Haul-Truck Flood-Loading Loadout Silo"
-            custom string[] archscada:downstreamIds = []
-            custom string archscada:glbAsset = "train_loadout_silo_tls401.glb"
-            custom asset archscada:glbAssetPath = @./Exported/train_loadout_silo_tls401.glb@
-            custom float3 archscada:halfExtents = (1.6, 2.75, 1.6)
-            custom string archscada:mechanicalPrinciple = "Buffers certified clean product coal from SP-301 / CV-301 and flood-loads unit-train wagons and highway haul trucks via dual load-cell batch gates."
-            custom string archscada:nodeId = "TLS-401"
-            custom string archscada:nodeKind = "sub"
-            custom string archscada:plcChannelMapping = "Direct PLC: LD601 (Modbus 10.10.6.62:502 · Cnl 611–612)"
-            custom string archscada:plcDeviceNum = "LD601"
-            custom string archscada:scadaTag = "LD-601"
-            custom string archscada:stage = "Wash Plant & Medium Recovery"
-            custom string[] archscada:upstreamIds = ["CV-301", "SP-301", "AN-601"]
-            double3 xformOp:translate = (-12.6, 0, -4.8)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-
-            def Mesh "Body" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                uniform bool doubleSided = 1
-                float3[] extent = [(-1.6, 0, -1.6), (1.6, 5.5, 1.6)]
-                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
-                int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 4, 7, 3, 1, 2, 6, 5, 0, 1, 5, 4, 3, 7, 6, 2]
-                rel material:binding = </ArchCoalPlant/Materials/IndustrialSteel>
-                point3f[] points = [(-1.6, 0, -1.6), (1.6, 0, -1.6), (1.6, 5.5, -1.6), (-1.6, 5.5, -1.6), (-1.6, 0, 1.6), (1.6, 0, 1.6), (1.6, 5.5, 1.6), (-1.6, 5.5, 1.6)]
-                color3f[] primvars:displayColor = [(0.9607843, 0.61960787, 0.043137256)]
-                uniform token subdivisionScheme = "none"
-            }
-        }
 
         def Xform "MCC_101"
         {
