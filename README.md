@@ -1,74 +1,85 @@
-# Rapid SCADA version 6
-Rapid SCADA is an open source industrial automation platform. The out of the box software provides tools for rapid creation of monitoring and control systems. In case of large implementation, Rapid SCADA is used as a core for development of custom SCADA and MES solutions for a Customer.
+# Arch SCADA
 
-Open source is the key to software transparency and security. The licensing model permits creation of new derivative software products.
+Arch SCADA is an offline-first industrial monitoring and 3D digital-twin platform for **coal handling and preparation plants (CHPP)**, built as a specialized fork of [Rapid SCADA v6](https://rapidscada.org/).
 
-Rapid SCADA is a perfect choice for creating large distributed industrial automation systems. Rapid SCADA runs on servers, embedded computers and in the cloud. Rapid SCADA nodes exchange information between themselves, and interact with external databases in real time.
+It combines a cross-platform **Avalonia UI / .NET 10** operator workstation, an enforced **control safety boundary**, an **ISA-18.2** alarm engine, and a coordinated **desktop + web 3D plant twin**.
 
-The main classes of systems developed using Rapid SCADA are the following:
+> **Safety posture:** read-only monitoring by default. Live control is disabled until a site-approved cause-and-effect matrix, RBAC policy and audit trail are in place. Arch SCADA is **not** a replacement for certified safety PLCs, hardwired E-stops or safety interlocks.
 
-* Industrial automation systems and IIoT systems.
-* Process control systems.
-* Energy accounting systems.
+## Components
 
-## How can I contribute?
+| Project | Purpose |
+|---|---|
+| `ArchScada.Desktop` | Cross-platform operator HMI: 2D/3D plant views, trends, alarms, RBAC, offline simulation |
+| `ArchScada.ControlBoundary` | Write-command validation, interlocks, read-back verification, SHA-256 audit chain |
+| `ArchScada.CoreIntegration` | SCADA IPC/TCP adapters, SQLite/PostgreSQL historian cache, tag synchronisation |
+| `ArchScada.PlcSimulator` | Modbus TCP PLC simulator for development and self-tests |
+| `ArchScada.Unity` | 3D twin assets and PhysX simulation sources |
+| `ScadaCommon`, `ScadaServer`, `ScadaComm`, `ScadaWeb`, `ScadaAdmin` | Rapid SCADA foundation, processing, drivers, optional web UI and configuration tooling |
 
-We welcome contributions! Many people all over the world have helped make this project better.
+The 22-model GLB baseline and 109 interactive nodes are defined once in
+`ArchScada/Assets/3D/assets.manifest.json` and enforced by the quality gates.
 
-* Pull requests that contain translations into native languages and bug fixes are preferred into this repo. Pull requests should be merged into the develop branch.
-* If you have an idea for adding new features, let's discuss with the community how best to implement it.
-* Rapid SCADA is extensible via modules, which are usually located in developer repos. We will be glad to publish your modules in the [Module Store](https://rapidscada.net/store/).
+## Requirements
 
-## Useful Links
-* [Rapid SCADA official website](https://rapidscada.org/)
-* [Support forum](https://forum.rapidscada.org/)
-* [Documentation](https://rapidscada.net/docs/en/latest/)
+- .NET SDK 10 (the repository also builds the .NET 8 Rapid SCADA solutions)
+- Linux is the primary target; the Avalonia desktop also runs on Windows/macOS
+- Optional: Docker + PostgreSQL 16 for the historian, Blender/OpenUSD for asset regeneration
 
-## License
-
-Rapid SCADA Standard (including this repo) is licensed under the [Apache License 2.0](LICENSE.txt). Additional software modules for Rapid SCADA can be released under various types of licenses, open or proprietary.
-
-## .gitignore
-
-The root `.gitignore` file excludes the following from version control:
-
-- Build outputs: `bin/`, `obj/`
-- Python cache: `__pycache__/`
-- Node modules: `node_modules/`
-- Exported GLB models: `ArchScada/Assets/3D/Exported/*.glb`
-- Agentsroom and agents: `.agents/`, `.agentsroom/`
-- Commandcode and MCP config: `.commandcode/`, `.mcp.json`
-- OpenModules: `.omp/`
-- IDE specific: `*.suo`, `*.user`, `*.sln.code-merge`, `*.sln.external`
-- Visual Studio Code: `.vscode/`
-- Windows: `Thumbs.db`
-- Log files: `*.log`
-- Temporary files: `*.tmp`
-- Backup files: `*.bak`
-- Environment variables: `.env`
-- Generated packages: `packages/`
-- NuGet cache: `NuGet/`
-- Unity project cache: `Library/`
-- .NET IDE user settings: `*.csproj.user`
-
-## Workflow: task_start.sh
-
-The `task_start.sh` script is a wrapper that delivers pre‑context to a specialist. It is invoked from the project root:
+## Build and test
 
 ```bash
-bash task_start.sh <specialist-name>
+dotnet build Plant.sln -c Release -warnaserror
+dotnet test Plant.sln -c Release --no-build
 ```
 
-Available specialist names are listed in `specialists_registry.yaml` (e.g., `Web`, `Desktop`, `3D`, `Documentation`, `Testing`). The script:
-
-1. Validates the specialist name.
-2. Runs `deliver_precontext.sh` to gather repository state (current branch, latest commit, commit message, recent commits, config summary).
-3. Extracts and prints the relevant pre‑context for the chosen specialist.
-
-Example usage:
+Run the full quality suite (Release build, 213 tests, 3D GLB/OpenUSD validation, backup and audit self-tests, read-only web security, headless WebGL, desktop GPU budgets):
 
 ```bash
-bash task_start.sh Documentation
+./verify-quality-gates.sh            # includes Gate 6 desktop capture
+./verify-quality-gates.sh --skip-gui # headless CI mode
 ```
 
-This will output the current branch and latest commit information relevant to documentation work.
+Build every Rapid SCADA + Arch SCADA solution in dependency order:
+
+```bash
+./build-all.sh Release
+```
+
+## Run
+
+```bash
+dotnet run --project ArchScada/ArchScada.Desktop/ArchScada.Desktop.csproj
+```
+
+If no live SCADA server is reachable, the desktop automatically starts its simulated
+telemetry service and coupled plant process model.
+
+Install the complete local suite (desktop, PLC simulator, server, comm, web, project
+snapshot, backup units and `archscada*` wrappers):
+
+```bash
+./deploy/scripts/install-local.sh
+./deploy/scripts/provision-postgres.sh      # optional PostgreSQL 16 historian
+./deploy/scripts/setup-systemd-user.sh      # optional user-space services
+```
+
+## Documentation
+
+- [Architecture](docs/scada/02-architecture.md)
+- [Control safety boundary](docs/scada/03-control-safety-boundary.md)
+- [ScadaWeb read-only hardening](docs/scada/04-scadaweb-readonly-hardening.md)
+- [3D CHPP process simulation](docs/scada/05-3d-chpp-process-simulation.md)
+- [Agent / contributor guide](CLAUDE.md)
+- [Security policy](SECURITY.md)
+
+## Contributing
+
+- Working branch: `master`
+- Conventional commits: `feat(...)`, `fix(...)`, `docs(...)`, `chore(...)`
+- Run `./verify-quality-gates.sh --skip-gui` before pushing
+- Never commit credentials, secrets or `.env*` files
+
+## Upstream and license
+
+Arch SCADA is a derivative work of [Rapid SCADA](https://github.com/RapidScada/scada-v6), which provides the SCADA core, server, communication drivers and web/admin tooling. See [LICENSE.txt](LICENSE.txt) (Apache License 2.0) for the licensing terms that apply to this repository.
