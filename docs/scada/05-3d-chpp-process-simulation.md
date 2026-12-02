@@ -164,7 +164,7 @@ Because `Projects/ArchCoalPlant/BaseXML/` (`Obj.xml`, `Device.xml`, `Cnl.xml`) a
 - **GPU VRAM Footprint**: `6.44 MiB` (`6,748,412 B`) static VBO/EBO buffers + batched static `_conveyorStructureMesh` and `_pipesMesh`.
 - **Per-Frame Simulation CPU Cost**: `36.22 µs/frame` (`0.036 ms` — `<0.25%` of a 30 FPS / 60 FPS frame budget) for 16-pass fixed-point `EvaluateProcessFlows` + `ComputeLoaderPose`.
 - **Managed Heap Footprint**: `32.73 MiB` (`34,315,816 B`) one-time mesh cache allocation; zero per-frame VBO re-uploads; lifecycle-aware `DispatcherTimer` stops automatically when the 3D tab is hidden; triangle-stride LOD (`stride 6` above 12k indices) protects headless software fallback.
-- **Automated Test Suite (`dotnet test Plant.sln -c Release -warnaserror`)**: **0 warnings, 0 errors, 213/213 tests passing** (`ArchScada.Desktop.Tests`: 100/100, `ArchScada.ControlBoundary.Tests`: 43/43, `ArchScada.CoreIntegration.Tests`: 42/42, `ArchScada.Integration.Tests`: 3/3, `ScadaReport.Tests`: 14/14, `ScadaCommon.Tests`: 11/11).
+- **Automated Test Suite (`dotnet test Plant.sln -c Release -warnaserror`)**: **0 warnings, 0 errors, 230/230 tests passing** (`ArchScada.Desktop.Tests`: 101/101, `ArchScada.ControlBoundary.Tests`: 51/51, `ArchScada.CoreIntegration.Tests`: 46/46, `ArchScada.Integration.Tests`: 7/7, `ScadaReport.Tests`: 14/14, `ScadaCommon.Tests`: 11/11).
 - **Multi-Angle Visual Inspection**: 8 live GPU HMI screenshots captured via `--capture-3d-views` confirming GA alignment, grounded trestles (`Y = 0`), continuous enclosed transfer chutes, loader ramp clearance, dual-stream convergence at `SS-101`, and prominent `SIMULATED DEMO TELEMETRY · READ-ONLY (No PLC Write)` provenance badges.
 
 ---
