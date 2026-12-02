@@ -314,7 +314,26 @@ public sealed class Isa182AlarmEngine
                     }
                     else
                     {
-                        if (existing.IsAcknowledged && runtime.State == IsaAlarmState.UnacknowledgedActive)
+                        var index = targetAlarms.IndexOf(existing);
+                        // AlarmSeverity is ordered most-severe-first, so a lower value is an
+                        // escalation. ISA-18.2 requires re-annunciation: a harder limit on the same
+                        // tag is a new condition and must not stay silently acknowledged.
+                        if (severity < existing.Severity && index >= 0)
+                        {
+                            targetAlarms[index] = new AlarmItem
+                            {
+                                Id = existing.Id,
+                                Timestamp = DateTime.Now,
+                                Severity = severity,
+                                Area = existing.Area,
+                                EquipmentId = existing.EquipmentId,
+                                Message = runtime.LastMessage,
+                                IsAcknowledged = false
+                            };
+                            runtime.State = IsaAlarmState.UnacknowledgedActive;
+                            IsHornActive = true;
+                        }
+                        else if (existing.IsAcknowledged && runtime.State == IsaAlarmState.UnacknowledgedActive)
                         {
                             runtime.State = IsaAlarmState.AcknowledgedActive;
                         }

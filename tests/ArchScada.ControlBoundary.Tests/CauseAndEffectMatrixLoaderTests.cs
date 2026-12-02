@@ -257,7 +257,8 @@ public sealed class CauseAndEffectMatrixLoaderTests : IDisposable
             OperatorConfirmed = true,
             InterlocksSatisfied = true,
             InterlockIds = ["ILK-CR101-LUBE", "ILK-CV101-RUN"],
-            CommunicationQuality = CommunicationQuality.Good
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromMilliseconds(500)
         };
 
         var cr101Result = await engine.ExecuteCommandAsync(validCr101Request);
@@ -278,7 +279,8 @@ public sealed class CauseAndEffectMatrixLoaderTests : IDisposable
             OperatorConfirmed = true,
             InterlocksSatisfied = true,
             InterlockIds = ["ILK-CF501-LUBE", "ILK-CF501-VIB-LOW", "ILK-CV501-RUN"],
-            CommunicationQuality = CommunicationQuality.Good
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromMilliseconds(500)
         };
 
         var cf501Result = await engine.ExecuteCommandAsync(validCf501Request);
@@ -297,7 +299,8 @@ public sealed class CauseAndEffectMatrixLoaderTests : IDisposable
             EquipmentId = "UNKNOWN-999",
             OperatorConfirmed = true,
             InterlocksSatisfied = true,
-            CommunicationQuality = CommunicationQuality.Good
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromMilliseconds(500)
         };
 
         var unknownResult = await engine.ExecuteCommandAsync(unknownEquipmentRequest);
@@ -317,7 +320,8 @@ public sealed class CauseAndEffectMatrixLoaderTests : IDisposable
             NumericParameter = 9.5,
             OperatorConfirmed = true,
             InterlocksSatisfied = true,
-            CommunicationQuality = CommunicationQuality.Good
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromMilliseconds(500)
         };
 
         var outOfBoundsResult = await engine.ExecuteCommandAsync(outOfBoundsRequest);
@@ -336,7 +340,8 @@ public sealed class CauseAndEffectMatrixLoaderTests : IDisposable
             EquipmentId = "CR-101",
             OperatorConfirmed = true,
             InterlocksSatisfied = false, // Interlocks tripped
-            CommunicationQuality = CommunicationQuality.Good
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromMilliseconds(500)
         };
 
         var interlockResult = await engine.ExecuteCommandAsync(interlockFailedRequest);

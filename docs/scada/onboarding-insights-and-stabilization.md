@@ -4,7 +4,7 @@
 **Date:** November 16, 2026  
 **Scope:** Arch SCADA / Rapid SCADA v6 Industrial Automation Workspace
 
-> **Historical snapshot.** Test counts, asset counts and workspace findings below describe the repository on 2026-11-16. Current baselines are **230 tests**, **22 GLBs** and **109 interactive nodes**; the authoritative 3D inventory is `ArchScada/Assets/3D/assets.manifest.json`.
+> **Historical snapshot.** Test counts, asset counts and workspace findings below describe the repository on 2026-11-16. Current baselines are **278 tests**, **22 GLBs** and **109 interactive nodes**; the authoritative 3D inventory is `ArchScada/Assets/3D/assets.manifest.json`.
 
 ---
 

@@ -56,7 +56,8 @@ public sealed class ControlBoundaryTests : IDisposable
         OperatorConfirmed = true,
         InterlocksSatisfied = true,
         InterlockIds = new[] { "I-101" },
-        CommunicationQuality = CommunicationQuality.Good
+        CommunicationQuality = CommunicationQuality.Good,
+        LastTelemetryAge = TimeSpan.FromMilliseconds(500)
     };
 
     [Fact]
@@ -170,7 +171,7 @@ public sealed class ControlBoundaryTests : IDisposable
     }
 
     [Fact]
-    public async Task RealControl_Succeeds_WhenAuthorizedAndCauseAndEffectVerified()
+    public async Task RealControl_DeviceWriterPath_ReportsUnconfirmed_WithoutReadBack()
     {
         var logger = new ControlAuditLogger(_auditLogPath);
         var authState = new ControlAuthorizationState
@@ -195,12 +196,13 @@ public sealed class ControlBoundaryTests : IDisposable
         Assert.True(result.Accepted);
         Assert.True(result.ExecutedOnDevice);
         Assert.False(result.IsSimulated);
-        Assert.Equal(ControlExecutionStatus.Success, result.Status);
+        Assert.Equal(ControlExecutionStatus.Unconfirmed, result.Status);
         Assert.Equal("RUNNING", result.EquipmentFeedbackState);
+        Assert.Contains("read-back", result.FailureReason, StringComparison.OrdinalIgnoreCase);
 
         var audits = logger.ReadAll();
         Assert.Single(audits);
-        Assert.Equal("SUCCESS", audits[0].Result);
+        Assert.Equal("UNCONFIRMED", audits[0].Result);
         Assert.False(audits[0].Simulated);
     }
 

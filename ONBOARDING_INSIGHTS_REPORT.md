@@ -6,7 +6,7 @@
 **Prepared by:** Cline (AI coding agent) — full hands-on onboarding execution  
 **Status:** Superseded snapshot
 
-> **Historical note.** This report describes the repository before the 22-GLB / 109-node baseline was fully enforced. The current verified state is **230 tests**, **22 GLBs**, **109 interactive nodes**, and **all 6 quality gates green**; `ArchScada/Assets/3D/assets.manifest.json` is the authoritative 3D inventory.
+> **Historical note.** This report describes the repository before the 22-GLB / 109-node baseline was fully enforced. The current verified state is **278 tests** (see `CHANGELOG.md` for the remediation that added 48 regression tests), **22 GLBs**, **109 interactive nodes**, and quality gates 1–5 green headless (Gate 6 needs a GPU session); see `docs/scada/06-release-readiness.md`; `ArchScada/Assets/3D/assets.manifest.json` is the authoritative 3D inventory.
 
 ---
 
@@ -14,7 +14,7 @@
 
 This report documents a complete, hands-on onboarding of **Arch SCADA** — a hardened, offline-first industrial SCADA / 3D digital-twin platform for Coal Handling and Preparation Plants (CHPP), built as a .NET 10 / Avalonia UI fork of Rapid SCADA v6.
 
-**Bottom line:** Onboarding is **strong and well-documented**. The repository builds cleanly (0 warnings, 0 errors under `-warnaserror`), all **208/208 tests pass** (100%), and the 6-gate quality-verification suite is comprehensive. **The critical drift (24 GLB models / 111 nodes vs actual 22 / 109) has been fixed** — all tests, gates, code, and documentation are now synchronized to the 22/109 baseline. Secondary findings (uncommitted in-flight work now committed, documentation synchronized, master↔web GLB tier parity restored) are all resolved. Nothing blocks a new developer.
+**Bottom line:** Onboarding is **strong and well-documented**. The repository builds cleanly (0 warnings, 0 errors under `-warnaserror`), all **278/278 tests pass** (100%), and the 6-gate quality-verification suite is comprehensive. **The critical drift (24 GLB models / 111 nodes vs actual 22 / 109) has been fixed** — all tests, gates, code, and documentation are now synchronized to the 22/109 baseline. Secondary findings (uncommitted in-flight work now committed, documentation synchronized, master↔web GLB tier parity restored) are all resolved. Nothing blocks a new developer.
 
 ## 2. Onboarding Process Performed
 

@@ -38,6 +38,7 @@ REGISTRY_PATH = REPO_ROOT / "specialists_registry.yaml"
 MEMORY_PATH = REPO_ROOT / "conductor" / "memory.md"
 TRACKS_PATH = REPO_ROOT / "conductor" / "tracks.md"
 MCP_PATH = REPO_ROOT / ".mcp.json"
+MCP_EXAMPLE_PATH = REPO_ROOT / ".mcp.example.json"
 PRECONTEXT_SCRIPT = REPO_ROOT / "deliver_precontext.sh"
 TASK_START_SCRIPT = REPO_ROOT / "task_start.sh"
 EXPORTED_DIR = REPO_ROOT / "ArchScada" / "Assets" / "3D" / "Exported"
@@ -277,12 +278,19 @@ def load_tracks(path: Path = TRACKS_PATH) -> list[dict[str, Any]]:
 
 
 def load_mcp(path: Path = MCP_PATH) -> dict[str, dict[str, Any]]:
+    # .mcp.json holds developer-local endpoints and is gitignored, so a fresh clone has no such file.
+    # The committed .mcp.example.json defines the server-name contract the registry cross-checks
+    # against, so the orchestrator and the quality gates stay runnable straight after a clone.
+    source = path if path.is_file() else MCP_EXAMPLE_PATH
+    if not source.is_file():
+        raise OrchestratorError(
+            f"missing {path} and {source}; copy .mcp.example.json to .mcp.json to configure MCP servers")
     try:
-        servers = json.loads(_read_text(path)).get("mcpServers", {})
+        servers = json.loads(_read_text(source)).get("mcpServers", {})
     except json.JSONDecodeError as exc:
-        raise OrchestratorError(f"{path.name}: invalid JSON: {exc}") from exc
+        raise OrchestratorError(f"{source.name}: invalid JSON: {exc}") from exc
     if not isinstance(servers, dict) or not servers:
-        raise OrchestratorError(f"{path.name}: 'mcpServers' missing or empty")
+        raise OrchestratorError(f"{source.name}: 'mcpServers' missing or empty")
     return servers
 
 

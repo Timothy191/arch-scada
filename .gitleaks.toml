@@ -1,18 +1,24 @@
 # Gitleaks policy for Arch SCADA.
 #
-# The default rules are retained. The allowlist covers upstream Rapid SCADA
-# data that the generic-api-key and square-access-token rules misclassify.
-# Gitleaks 8.24 (the version pinned by gitleaks-action v2) only supports the
-# single top-level [allowlist] table, so it is intentionally global.
+# The default rules are retained and NOTHING is exempted by path, so every tracked file is scanned
+# by every rule. The previous allowlist suppressed whole directories (LangPack/**.xml matched 644
+# files), which meant a genuine credential committed into any of them was invisible to the gate.
+#
+# The exemptions below are the exact literal strings that misfire, and nothing else: two
+# ModAutoControl localization keys, four PlgMimic/PlgMimBasicComp mimic keys, the About-box bitmap
+# that square-access-token reads as a token, and the upstream Rapid SCADA password salt. Gitleaks
+# evaluates [allowlist] regexes against the detected secret rather than the surrounding line, so an
+# anchored literal here cannot widen to unrelated findings. Verified against the version pinned by
+# gitleaks-action v2.
 
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Localization XML keys, an About-box bitmap, and the upstream password salt are not credentials"
-paths = [
-  '''LangPack/.*\.xml''',
-  '''ScadaWeb/Mimics/.*/lang/.*\.xml''',
-  '''ScadaAdmin/ScadaAdmin/ScadaAdmin/Forms/FrmAbout\.resx''',
+description = "Exact upstream Rapid SCADA literals that are not credentials"
+regexes = [
+  '''^(lblCompareArg1|lblCompareArg2)$''',
+  '''^Comparison(Arg|Oper)[12]$''',
+  '''^EAAABQMCAA0EAQMCBQUBAAAABQYHCAIDBAEJ$''',
+  '''^aEGnwn3CCSFdth7kNXc3$''',
 ]
-regexes = ['''aEGnwn3CCSFdth7kNXc3''']

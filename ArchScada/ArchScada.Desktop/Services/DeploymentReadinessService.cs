@@ -35,6 +35,7 @@ public sealed class DeploymentReadinessOptions
     public string? BaseXmlDirectory { get; init; }
     public string? ScadaCommConfigPath { get; init; }
     public string? AuditDataDirectory { get; init; }
+    public string? CauseAndEffectMatrixPath { get; init; }
     public string? HistorianStorageDirectory { get; init; }
     public string? GlbExportDirectory { get; init; }
     public string? ScadaServerBaseUrl { get; init; }
@@ -234,8 +235,24 @@ public sealed class DeploymentReadinessService : IDeploymentReadinessService
     {
         try
         {
-            var rules = CauseAndEffectMatrixLoader.CreateDefault();
-            if (rules is null || rules.Count == 0 || !rules.Any(r => r.RequiredInterlocks.Count > 0))
+            // The gate must certify the engineered matrix that the boundary will actually enforce.
+            // CreateDefault() would report success from built-in fallback rules even when the tracked
+            // matrix is missing or corrupt, so the on-disk load is required here.
+            var matrixPath = CauseAndEffectMatrixLoader.ResolveMatrixPath(_options.CauseAndEffectMatrixPath);
+            if (matrixPath is null)
+            {
+                return Task.FromResult((StartupCheckState.Failed,
+                    $"Cause & Effect matrix could not be loaded from disk: no " +
+                    $"{CauseAndEffectMatrixLoader.DefaultMatrixFileName} found in a tracked or configured location"));
+            }
+
+            if (!CauseAndEffectMatrixLoader.TryLoadMatrix(matrixPath, out var rules, out var matrixError))
+            {
+                return Task.FromResult((StartupCheckState.Failed,
+                    $"Cause & Effect matrix could not be loaded from disk: {matrixError}"));
+            }
+
+            if (rules.Count == 0 || !rules.Any(r => r.RequiredInterlocks.Count > 0))
             {
                 return Task.FromResult((StartupCheckState.Failed, "Cause & Effect matrix returned no interlock rules"));
             }
@@ -269,15 +286,14 @@ public sealed class DeploymentReadinessService : IDeploymentReadinessService
 
             foreach (var candidateName in new[] { "control_audit.jsonl", "control-audit.jsonl" })
             {
+                // Verified unconditionally: VerifyChainIntegrity consults the chain anchor, so a log
+                // that was deleted outright now fails the gate instead of passing as "no findings".
                 var auditFile = Path.Combine(auditDir, candidateName);
-                if (File.Exists(auditFile))
+                var logger = new ControlAuditLogger(auditFile);
+                if (!logger.VerifyChainIntegrity(out var integrityError))
                 {
-                    var logger = new ControlAuditLogger(auditFile);
-                    if (!logger.VerifyChainIntegrity(out var integrityError))
-                    {
-                        return Task.FromResult((StartupCheckState.Failed,
-                            $"Audit hash chain check failed ({candidateName}): {integrityError}"));
-                    }
+                    return Task.FromResult((StartupCheckState.Failed,
+                        $"Audit hash chain check failed ({candidateName}): {integrityError}"));
                 }
             }
 

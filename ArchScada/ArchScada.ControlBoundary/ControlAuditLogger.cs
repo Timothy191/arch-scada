@@ -18,6 +18,25 @@ public sealed class ControlAuditLogger
     private readonly string _logFilePath;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private string _lastHash = "GENESIS";
+    private long _entryCount;
+
+    public string LogFilePath => _logFilePath;
+
+    /// <summary>
+    /// Sibling file recording the current chain head and entry count. An append-only SHA-256 chain
+    /// on its own cannot prove nothing was removed from the end: a truncated log is still a valid
+    /// prefix from GENESIS. This anchor makes silent truncation and whole-file deletion detectable by
+    /// an operator or the readiness gate. It is not a substitute for a keyed HMAC or an off-host
+    /// anchor: a writer with permission to the directory can rewrite both files.
+    /// </summary>
+    private string AnchorFilePath => _logFilePath + ".head";
+
+    /// <summary>
+    /// Set when the log could not be walked to a chain-consistent tail at construction time.
+    /// The logger still starts so an operator is not locked out of the HMI, but the chain is
+    /// reported unverified by <see cref="VerifyChainIntegrity"/> until the damage is reviewed.
+    /// </summary>
+    public string? TailCorruptionDetail { get; private set; }
 
     public ControlAuditLogger(string logFilePath)
     {
@@ -35,8 +54,6 @@ public sealed class ControlAuditLogger
 
         _lastHash = LoadLastHashIfExists();
     }
-
-    public string LogFilePath => _logFilePath;
 
     public async Task<ControlAuditEntry> AppendAsync(
         ControlAuditEntry entry,
@@ -66,6 +83,8 @@ public sealed class ControlAuditLogger
             await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
 
             _lastHash = hash;
+            _entryCount++;
+            await WriteAnchorAsync(cancellationToken).ConfigureAwait(false);
             return finalizedEntry;
         }
         finally
@@ -92,7 +111,17 @@ public sealed class ControlAuditLogger
                 continue;
             }
 
-            var entry = JsonSerializer.Deserialize<ControlAuditEntry>(line, SerializerOptions);
+            ControlAuditEntry? entry;
+            try
+            {
+                entry = JsonSerializer.Deserialize<ControlAuditEntry>(line, SerializerOptions);
+            }
+            catch (JsonException)
+            {
+                // A damaged record must not hide every later one; the chain check reports it.
+                entry = null;
+            }
+
             if (entry is not null)
             {
                 entries.Add(entry);
@@ -115,12 +144,21 @@ public sealed class ControlAuditLogger
     {
         if (!File.Exists(_logFilePath))
         {
-            error = null;
-            return true;
+            var absentAnchor = ReadAnchor();
+            if (absentAnchor is { Count: > 0 })
+            {
+                error = $"Audit log is absent but the chain anchor records {absentAnchor.Value.Count} " +
+                        "entire entries: the audit file was deleted.";
+                return false;
+            }
+
+            error = TailCorruptionDetail;
+            return error is null;
         }
 
         string expectedPreviousHash = "GENESIS";
         int lineNumber = 0;
+        long verifiedCount = 0;
 
         using var stream = new FileStream(_logFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -164,10 +202,26 @@ public sealed class ControlAuditLogger
             }
 
             expectedPreviousHash = entry.Hash;
+            verifiedCount++;
         }
 
-        error = null;
-        return true;
+        var anchor = ReadAnchor();
+        if (anchor is { } recorded && verifiedCount < recorded.Count)
+        {
+            error = $"Audit log holds {verifiedCount} entries but the chain anchor recorded {recorded.Count}: " +
+                    "entries were removed from the tail.";
+            return false;
+        }
+
+        if (anchor is { } head && head.Count == verifiedCount && verifiedCount > 0 &&
+            !string.Equals(head.HeadHash, expectedPreviousHash, StringComparison.Ordinal))
+        {
+            error = "Audit chain head does not match the recorded anchor; entries were rewritten in place.";
+            return false;
+        }
+
+        error = TailCorruptionDetail;
+        return error is null;
     }
 
     private string LoadLastHashIfExists()
@@ -177,24 +231,111 @@ public sealed class ControlAuditLogger
             return "GENESIS";
         }
 
-        string? lastNonEmptyLine = null;
-        using var stream = new FileStream(_logFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        while (reader.ReadLine() is { } line)
+        var lines = new List<string>();
+        try
         {
-            if (!string.IsNullOrWhiteSpace(line))
+            using var stream = new FileStream(_logFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            while (reader.ReadLine() is { } line)
             {
-                lastNonEmptyLine = line;
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    lines.Add(line);
+                }
             }
         }
-
-        if (lastNonEmptyLine is null)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            TailCorruptionDetail = $"Audit log unreadable at startup: {ex.Message}";
             return "GENESIS";
         }
 
-        var lastEntry = JsonSerializer.Deserialize<ControlAuditEntry>(lastNonEmptyLine, SerializerOptions);
-        return string.IsNullOrWhiteSpace(lastEntry?.Hash) ? "GENESIS" : lastEntry.Hash;
+        // Walk backwards to the last entry that both parses and reproduces its own hash, so a
+        // half-written record from a power loss cannot brick the HMI nor silently rewind the
+        // chain to GENESIS and orphan every earlier entry.
+        _entryCount = lines.Count;
+        for (var i = lines.Count - 1; i >= 0; i--)
+        {
+            ControlAuditEntry? entry;
+            try
+            {
+                entry = JsonSerializer.Deserialize<ControlAuditEntry>(lines[i], SerializerOptions);
+            }
+            catch (JsonException)
+            {
+                entry = null;
+            }
+
+            if (entry is null)
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(entry.Hash) &&
+                string.Equals(entry.Hash, ComputeHash(entry), StringComparison.Ordinal))
+            {
+                if (i < lines.Count - 1)
+                {
+                    TailCorruptionDetail =
+                        $"Audit tail at line {lines.Count} was unusable; chain resumed from line {i + 1}.";
+                }
+
+                return entry.Hash;
+            }
+        }
+
+        if (lines.Count > 0)
+        {
+            TailCorruptionDetail =
+                $"Audit log has {lines.Count} line(s) but none reproduced a valid hash; continuing from GENESIS.";
+        }
+
+        return "GENESIS";
+    }
+
+    private async Task WriteAnchorAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var tempPath = AnchorFilePath + ".tmp";
+            await using (var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+            await using (var sw = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
+            {
+                await sw.WriteAsync($"{_entryCount}|{_lastHash}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            }
+
+            File.Move(tempPath, AnchorFilePath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The audit record itself is already durable; losing the anchor must not swallow it.
+            TailCorruptionDetail ??= $"Audit chain anchor could not be written: {ex.Message}";
+        }
+    }
+
+    private (long Count, string HeadHash)? ReadAnchor()
+    {
+        try
+        {
+            if (!File.Exists(AnchorFilePath))
+            {
+                return null;
+            }
+
+            var raw = File.ReadAllText(AnchorFilePath, Encoding.UTF8);
+            var separator = raw.IndexOf('|');
+            if (separator <= 0 || !long.TryParse(raw[..separator], System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var count))
+            {
+                return null;
+            }
+
+            return (count, raw[(separator + 1)..].Trim());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     public static string ComputeHash(ControlAuditEntry entry)

@@ -8,6 +8,8 @@ namespace ArchScada.ControlBoundary;
 /// </summary>
 public static class CauseAndEffectMatrixLoader
 {
+    public const string DefaultMatrixFileName = "CauseAndEffectMatrix.json";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -53,7 +55,17 @@ public static class CauseAndEffectMatrixLoader
         try
         {
             string json = File.ReadAllText(resolvedPath);
-            rules = LoadFromJson(json);
+            rules = LoadFromJson(json, out var rejectedEntries);
+            if (rejectedEntries.Count > 0)
+            {
+                // A partially rejected matrix silently removes interlocks, which is more dangerous
+                // than a load failure the operator can see. Treat it as a failed load.
+                errorMessage = $"CauseAndEffectMatrix at '{resolvedPath}' rejected {rejectedEntries.Count} " +
+                               $"rule(s): {string.Join(" | ", rejectedEntries)}";
+                rules = GetDefaultMatrix();
+                return false;
+            }
+
             errorMessage = null;
             return true;
         }
@@ -69,7 +81,14 @@ public static class CauseAndEffectMatrixLoader
     /// Parses and validates Cause-and-Effect rules from a JSON string.
     /// Supports both root object with 'rules' array and direct JSON array.
     /// </summary>
-    public static IReadOnlyList<CauseAndEffectRule> LoadFromJson(string json)
+    public static IReadOnlyList<CauseAndEffectRule> LoadFromJson(string json) => LoadFromJson(json, out _);
+
+    /// <summary>
+    /// Parses and validates Cause-and-Effect rules, reporting the entries that were rejected.
+    /// </summary>
+    public static IReadOnlyList<CauseAndEffectRule> LoadFromJson(
+        string json,
+        out IReadOnlyList<string> rejectedEntries)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
 
@@ -97,21 +116,36 @@ public static class CauseAndEffectMatrixLoader
 
         if (parsedRules is null || parsedRules.Count == 0)
         {
+            rejectedEntries = Array.Empty<string>();
             throw new InvalidOperationException("No valid CauseAndEffectRule entries found in JSON.");
         }
 
         var validated = new List<CauseAndEffectRule>();
+        var rejected = new List<string>();
         foreach (var rule in parsedRules)
         {
-            if (rule != null && ValidateRule(rule, out _))
+            if (rule is null)
+            {
+                rejected.Add("null entry");
+                continue;
+            }
+
+            if (ValidateRule(rule, out var ruleError))
             {
                 validated.Add(rule);
             }
+            else
+            {
+                rejected.Add($"{(string.IsNullOrWhiteSpace(rule.RuleId) ? "(no RuleId)" : rule.RuleId)}: {ruleError}");
+            }
         }
+
+        rejectedEntries = rejected;
 
         if (validated.Count == 0)
         {
-            throw new InvalidOperationException("All CauseAndEffectRule entries failed validation.");
+            throw new InvalidOperationException(
+                $"All CauseAndEffectRule entries failed validation: {string.Join(" | ", rejected)}");
         }
 
         return validated.AsReadOnly();
@@ -173,23 +207,20 @@ public static class CauseAndEffectMatrixLoader
         if (!string.IsNullOrWhiteSpace(envPath))
             candidates.Add(envPath);
 
-        string? appDataPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ArchScada",
-            "CauseAndEffectMatrix.json");
-        candidates.Add(appDataPath);
-
+        // Source-controlled and installed locations rank above the user-profile copy: an operator's
+        // LocalApplicationData file is writable by anything running as that user, so letting it win
+        // would let a stale or edited matrix silently replace the interlocks the boundary enforces.
         string baseDir = AppContext.BaseDirectory;
-        candidates.Add(Path.Combine(baseDir, "Config", "CauseAndEffectMatrix.json"));
-        candidates.Add(Path.Combine(baseDir, "CauseAndEffectMatrix.json"));
+        candidates.Add(Path.Combine(baseDir, "Config", DefaultMatrixFileName));
+        candidates.Add(Path.Combine(baseDir, DefaultMatrixFileName));
 
         try
         {
             var dir = new DirectoryInfo(baseDir);
             for (int i = 0; i < 6 && dir != null; i++)
             {
-                candidates.Add(Path.Combine(dir.FullName, "ArchScada", "Config", "CauseAndEffectMatrix.json"));
-                candidates.Add(Path.Combine(dir.FullName, "Config", "CauseAndEffectMatrix.json"));
+                candidates.Add(Path.Combine(dir.FullName, "ArchScada", "Config", DefaultMatrixFileName));
+                candidates.Add(Path.Combine(dir.FullName, "Config", DefaultMatrixFileName));
                 dir = dir.Parent;
             }
         }
@@ -199,9 +230,14 @@ public static class CauseAndEffectMatrixLoader
         }
 
         string currentDir = Directory.GetCurrentDirectory();
-        candidates.Add(Path.Combine(currentDir, "ArchScada", "Config", "CauseAndEffectMatrix.json"));
-        candidates.Add(Path.Combine(currentDir, "Config", "CauseAndEffectMatrix.json"));
-        candidates.Add(Path.Combine(currentDir, "CauseAndEffectMatrix.json"));
+        candidates.Add(Path.Combine(currentDir, "ArchScada", "Config", DefaultMatrixFileName));
+        candidates.Add(Path.Combine(currentDir, "Config", DefaultMatrixFileName));
+        candidates.Add(Path.Combine(currentDir, DefaultMatrixFileName));
+
+        candidates.Add(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ArchScada",
+            DefaultMatrixFileName));
 
         foreach (var candidate in candidates)
         {

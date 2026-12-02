@@ -324,9 +324,11 @@ public sealed class ControlBoundaryEngine : IControlBoundaryEngine
                 bypassReason: bypassReason).ConfigureAwait(false);
         }
 
-        var telemetryAgeInvalid = authoritative is not null
-            ? (!effectiveTelemetryAge.HasValue || effectiveTelemetryAge.Value < TimeSpan.Zero || effectiveTelemetryAge.Value > MaxTelemetryAgeForControl)
-            : (effectiveTelemetryAge.HasValue && (effectiveTelemetryAge.Value < TimeSpan.Zero || effectiveTelemetryAge.Value > MaxTelemetryAgeForControl));
+        // An unknown telemetry age is treated as stale: without a fresh sample the boundary cannot
+        // know the plant state, so it must block rather than assume the last reading still holds.
+        var telemetryAgeInvalid = !effectiveTelemetryAge.HasValue
+            || effectiveTelemetryAge.Value < TimeSpan.Zero
+            || effectiveTelemetryAge.Value > MaxTelemetryAgeForControl;
 
         if (effectiveCommQuality != CommunicationQuality.Good || telemetryAgeInvalid)
         {

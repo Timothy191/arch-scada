@@ -14,6 +14,8 @@ Environment=DOTNET_ENVIRONMENT=Production
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
 Environment=ARCHSCADA_CONTROL_MODE=READ_ONLY
 Environment=PGHOST=127.0.0.1
+# PGPORT is intentionally unset: create-backup.sh resolves the port the historian container actually
+# publishes (provision-postgres.sh may choose 55432), and pinning it here would defeat that lookup.
 Environment=PGDATABASE=archscada_historian
 Environment=PGUSER=archscada
 

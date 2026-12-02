@@ -1,0 +1,64 @@
+{
+  "mcpServers": {
+    "AgentsRoom-MCP": {
+      "url": "http://127.0.0.1:${AGENTSROOM_MCP_PORT:-39623}/mcp/app?AR_PROJECT_ID=${AGENTSROOM_PROJECT_ID}&AR_PROJECT_PATH=${AGENTSROOM_PROJECT_PATH:-${workspaceFolder}}",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      },
+      "timeout": 3600000
+    },
+    "AgentsRoom-Browser": {
+      "url": "http://127.0.0.1:${AGENTSROOM_MCP_PORT:-39623}/mcp/browser?AR_BROWSER_PROJECT_ID=${AGENTSROOM_PROJECT_ID}",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      }
+    },
+    "AgentsRoom-Chrome": {
+      "url": "http://127.0.0.1:${AGENTSROOM_MCP_PORT:-39623}/mcp/chrome?AR_BROWSER_PROJECT_ID=${AGENTSROOM_PROJECT_ID}",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      }
+    },
+    "AgentsRoom-Test-Runner": {
+      "url": "http://127.0.0.1:${AGENTSROOM_MCP_PORT:-39623}/mcp/test-runner?AR_BROWSER_PROJECT_ID=${AGENTSROOM_PROJECT_ID}&AR_PROJECT_PATH=${AGENTSROOM_PROJECT_PATH:-${workspaceFolder}}",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      },
+      "timeout": 3600000
+    },
+    "AgentsRoom-QA-Tester": {
+      "url": "http://127.0.0.1:${AGENTSROOM_MCP_PORT:-39623}/mcp/qa-tester?AR_BROWSER_PROJECT_ID=${AGENTSROOM_PROJECT_ID}",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      }
+    },
+    "blender-mcp": {
+      "command": "${BLENDER_MCP_BIN:-mcp-for-blender}",
+      "args": [],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876",
+        "BLENDER_MCP_SAFE_MODE": "0"
+      }
+    },
+    "3d-asset-processing-mcp": {
+      "command": "3d-asset-processing-mcp",
+      "args": []
+    },
+    "openusd-mcp": {
+      "command": "openusd-mcp",
+      "args": []
+    },
+    "shader-polyhaven-mcp": {
+      "command": "${BLENDER_MCP_PYTHON:-python3}",
+      "args": [
+        "deploy/scripts/shader_polyhaven_mcp.py"
+      ]
+    }
+  }
+}
