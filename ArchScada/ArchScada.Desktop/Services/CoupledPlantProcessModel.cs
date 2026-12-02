@@ -141,11 +141,15 @@ public sealed class CoupledPlantProcessModel
             double calorificValue = Math.Clamp(31.4 - (productAshPercent * 0.24) - (pgnaaMoisture * 0.16), 20.0, 31.5);
             SetTagValue(tags, "AN601_CV", calorificValue, now);
 
-            // Clean Coal Silo mass balance (5000 t capacity; scaled per simulation tick)
+            // Clean Coal Silo mass balance (5000 t capacity; scaled per simulation tick).
+            // netSiloRateTph is tons/hour; the tick is 2.5 s, so convert tons/hour → tons/tick:
+            //   tons/tick = netSiloRateTph * (2.5 / 3600.0)
+            // level percent change = tons/tick / 5000 t * 100.0
             double currentSiloLevel = Math.Clamp(GetTagValue(tags, "SL601_LVL", 64.5), 0.0, 100.0);
             double effectiveOutflowTph = loadoutTph * 0.28; // Intermittent batch train loading average factor
             double netSiloRateTph = cleanCoalTph - effectiveOutflowTph;
-            double nextSiloLevel = Math.Clamp(currentSiloLevel + (netSiloRateTph / 5000.0) * 2.5, 5.0, 98.0);
+            double tonsPerTick = netSiloRateTph * (2.5 / 3600.0);
+            double nextSiloLevel = Math.Clamp(currentSiloLevel + tonsPerTick / 5000.0 * 100.0, 5.0, 98.0);
             SetTagValue(tags, "SL601_LVL", nextSiloLevel, now);
             SetTagValue(tags, "SL601_TON", nextSiloLevel * 50.0, now);
 
