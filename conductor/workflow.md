@@ -55,7 +55,7 @@
 Before marking any task or phase complete, verify all 6 gates:
 
 - [ ] **Gate 1 — Full 18-Solution Release Build & Strict Zero-Warning:** `dotnet build Plant.sln -c Release -warnaserror` and `./build-all.sh Release`
-- [ ] **Gate 2 — Complete Unit, Integration & Stability Test Suite:** `dotnet test Plant.sln -c Release` (213+ tests passing)
+- [ ] **Gate 2 — Complete Unit, Integration & Stability Test Suite:** `dotnet test Plant.sln -c Release` (230+ tests passing)
 - [ ] **Gate 3 — 3D GLB Binary Header, Topology & OpenUSD Stage:** `Exported/` and `ExportedWeb/` each match `ArchScada/Assets/3D/assets.manifest.json` (22 GLBs), `ArchCoalPlant.usda` (109 interactive nodes), and `deploy/scripts/shader_polyhaven_mcp.py --self-test`
 - [ ] **Gate 4 — Backup, Tamper-Evident Audit & Swarm Self-Test:** `verify-backup.sh` self-test and `python3 deploy/scripts/swarm_orchestrator.py --self-test` (16/16 validation, 12/12 self-test groups)
 - [ ] **Gate 5 — `ScadaWeb` Read-Only Security & `/DigitalTwin3D` HTTP:** `403` on write methods, `/models3d/*.glb` HTTP 200, and headless Chromium WebGL render check

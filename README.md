@@ -33,7 +33,7 @@ dotnet build Plant.sln -c Release -warnaserror
 dotnet test Plant.sln -c Release --no-build
 ```
 
-Run the full quality suite (Release build, 213 tests, 3D GLB/OpenUSD validation, backup and audit self-tests, read-only web security, headless WebGL, desktop GPU budgets):
+Run the full quality suite (Release build, 230 tests, 3D GLB/OpenUSD validation, backup and audit self-tests, read-only web security, headless WebGL, desktop GPU budgets):
 
 ```bash
 ./verify-quality-gates.sh            # includes Gate 6 desktop capture

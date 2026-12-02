@@ -6,7 +6,7 @@
 **Prepared by:** Cline (AI coding agent) — full hands-on onboarding execution  
 **Status:** Superseded snapshot
 
-> **Historical note.** This report describes the repository before the 22-GLB / 109-node baseline was fully enforced. The current verified state is **213 tests**, **22 GLBs**, **109 interactive nodes**, and **all 6 quality gates green**; `ArchScada/Assets/3D/assets.manifest.json` is the authoritative 3D inventory.
+> **Historical note.** This report describes the repository before the 22-GLB / 109-node baseline was fully enforced. The current verified state is **230 tests**, **22 GLBs**, **109 interactive nodes**, and **all 6 quality gates green**; `ArchScada/Assets/3D/assets.manifest.json` is the authoritative 3D inventory.
 
 ---
 
