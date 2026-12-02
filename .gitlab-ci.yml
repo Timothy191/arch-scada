@@ -1,0 +1,16 @@
+stages:
+  - verify
+
+billing-resilience:
+  stage: verify
+  image: python:3.11
+  variables:
+    PYTHONDONTWRITEBYTECODE: "1"
+    # The GitLab runner must provide Docker for the container gate.
+    SKIP_DOCKER: "0"
+  script:
+    - bash ci/run-all.sh
+  artifacts:
+    when: always
+    paths:
+      - deploy/sbom.json

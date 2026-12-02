@@ -5,6 +5,23 @@ All notable changes to Arch SCADA are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Tags continue the upstream Rapid SCADA
 series (`v6.1.x`).
 
+## [1.0.0] - 2026-12-02
+
+### Added
+
+- Standalone `billing_resilience` package v1.0.0: billing classifier (C1),
+  append-only checksummed audit (C2), skip-and-continue state machine (C3),
+  idempotent replay (C4), PostgreSQL adapter and immutable policy, GitHub
+  account-lock preflight, and opt-in transactional outbox.
+- Runner-agnostic release gate `ci/run-all.sh` and GitLab CI fallback; GitHub
+  Actions remains externally blocked by an account billing lock.
+- Canonical reconstructed acceptance criteria, downstream at-least-once
+  integration contract, observability/SLO specification, DR/restore drill,
+  rollback and shadow-rollout doctrine, DB provisioning SQL, compliance map,
+  SBOM/checksums/signing procedure, and CAB go/no-go document.
+- Optional `prometheus` extra; the default install still has no runtime
+  dependencies.
+
 ## [Unreleased] — onboarding remediation (branches `fix/remediate-onboarding-gaps` → `master` → `fix/audit-chain-verification`, 2026-12-02)
 
 Verification baseline for this section: Release build with `-warnaserror` at 0 warnings / 0 errors,

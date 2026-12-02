@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "billing-resilience"
+version = "1.0.0"
+description = "Framework-agnostic billing failure classification, immutable audit and skip-and-continue workflow execution"
+readme = "billing_resilience/README.md"
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+postgres = ["psycopg[binary]>=3.2,<4"]
+prometheus = ["prometheus-client>=0.20,<1"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["billing_resilience*", "observability*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/billing_resilience"]
+addopts = "-q"

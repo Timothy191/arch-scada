@@ -1,0 +1,6 @@
+# billing_resilience 1.0.0 release checksums
+# Generated 2026-12-02T05:50:18Z
+# Wheel is distributed as an external release asset; filename recorded here.
+1a47a182246ac2d5088094900c5d6afe69e8c3e980bec1ba7e5fa0c396931ff2  billing_resilience-1.0.0-py3-none-any.whl
+873fde4576bde5ead01919b23dce89a8fd807d2db52d9480778d107ce92b8105  deploy/sbom.json
+sha256:438a6c022e06468e9de8576fe2bfd5a3f3ccfe3a7765fea57603eb32d56a1de3  docker-image:billing-resilience:phase3-release
