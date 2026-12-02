@@ -130,6 +130,50 @@ public class EngineStabilityTests
             }
         }
     }
+    [Fact]
+    public void CoupledSiloMassBalance_LevelChangePerTick_UsesSecondsPerHourConversion()
+    {
+        // Regression: netSiloRateTph is tons/hour; a 2.5 s tick must divide by 3600.
+        // Without /3600 the level change is ~36× too large and rails to the 5–98 % clamp.
+        var coupled = new CoupledPlantProcessModel();
+
+        var tags = new Dictionary<string, TelemetryTag>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["SL601_LVL"] = new TelemetryTag { TagId = "SL601_LVL", Name = "Silo Level", Unit = "%", MinLimit = 0, MaxLimit = 100, Value = 64.5 },
+            ["LD601_TPH"] = new TelemetryTag { TagId = "LD601_TPH", Name = "Loadout", Unit = "t/h", MinLimit = 0, MaxLimit = 6000, Value = 0.0 },
+            ["CR101_TPH"] = new TelemetryTag { TagId = "CR101_TPH", Name = "Crusher Feed", Unit = "t/h", MinLimit = 0, MaxLimit = 2500, Value = 642.5 },
+            ["TK301_SG"] = new TelemetryTag { TagId = "TK301_SG", Name = "Medium SG", Unit = "sg", MinLimit = 1.0, MaxLimit = 2.5, Value = 1.52 },
+            ["PP401_DOS"] = new TelemetryTag { TagId = "PP401_DOS", Name = "Collector Dose", Unit = "lpm", MinLimit = 0, MaxLimit = 100, Value = 14.8 },
+            ["PP203_DOS"] = new TelemetryTag { TagId = "PP203_DOS", Name = "Flocculant Dose", Unit = "lpm", MinLimit = 0, MaxLimit = 150, Value = 24.5 },
+            ["CF501_AMP"] = new TelemetryTag { TagId = "CF501_AMP", Name = "Centrifuge Amps", Unit = "A", MinLimit = 0, MaxLimit = 1000, Value = 242.0 },
+        };
+
+        // First tick uses the seeded transport packet (FeedTph=642.5, Yield=83.8) → cleanCoalTph ≈ 538.415 tph.
+        // LD601_TPH = 0 → effectiveOutflowTph = 0 → netSiloRateTph ≈ 538.415 tph.
+        // tonsPerTick = 538.415 * 2.5 / 3600 ≈ 0.3739 t; levelDelta = 0.3739 / 5000 * 100 ≈ 0.007478 %.
+        coupled.StepCoupledPhysics(
+            tags,
+            out _,
+            out _,
+            out _,
+            out _);
+
+        double expectedTonsPerTick = (642.5 * 0.838) * (2.5 / 3600.0);
+        double expectedLevelDelta = Math.Round(expectedTonsPerTick / 5000.0 * 100.0, 2);
+        double expectedLevel = Math.Clamp(64.5 + expectedLevelDelta, 5.0, 98.0);
+
+        Assert.Equal(expectedLevel, tags["SL601_LVL"].Value, precision: 6);
+        Assert.InRange(tags["SL601_LVL"].Value, 5.0, 98.0);
+
+        // Sustained extreme imbalance must not rail to the clamp within a bounded soak.
+        for (int tick = 0; tick < 2000; tick++)
+        {
+            coupled.StepCoupledPhysics(tags, out _, out _, out _, out _);
+            Assert.InRange(tags["SL601_LVL"].Value, 5.0, 98.0);
+        }
+        Assert.True(tags["SL601_LVL"].Value is > 5.0 and < 98.0,
+            $"Silo level should remain strictly inside the 5–98 % band after sustained imbalance, was {tags["SL601_LVL"].Value}");
+    }
 
     [Fact]
     public void ExtremeAndMalformedTelemetryInputs_ProduceFiniteClampedOutputsWithoutThrowing()

@@ -1,0 +1,31 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.4.schema.json",
+  "bomFormat": "CycloneDX",
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/billing-resilience@1.0.0"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "pkg:pypi/billing-resilience@1.0.0",
+      "description": "Standalone billing-resilient workflow module; default runtime dependency set is empty.",
+      "name": "billing-resilience",
+      "purl": "pkg:pypi/billing-resilience@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    "timestamp": "2026-12-02T05:43:17.307715+00:00",
+    "tools": [
+      {
+        "name": "pip-audit",
+        "vendor": "PyPA",
+        "version": "2.10.1"
+      }
+    ]
+  },
+  "serialNumber": "urn:uuid:c91c1177-7569-4fd9-b896-550afe2858aa",
+  "specVersion": "1.4",
+  "version": 1
+}

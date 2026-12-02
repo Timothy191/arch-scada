@@ -33,7 +33,7 @@ dotnet build Plant.sln -c Release -warnaserror
 dotnet test Plant.sln -c Release --no-build
 ```
 
-Run the full quality suite (Release build, 230 tests, 3D GLB/OpenUSD validation, backup and audit self-tests, read-only web security, headless WebGL, desktop GPU budgets):
+Run the full quality suite (Release build, 278 tests, 3D GLB/OpenUSD validation, backup and audit self-tests, read-only web security, headless WebGL, desktop GPU budgets):
 
 ```bash
 ./verify-quality-gates.sh            # includes Gate 6 desktop capture
@@ -70,6 +70,7 @@ snapshot, backup units and `archscada*` wrappers):
 - [Control safety boundary](docs/scada/03-control-safety-boundary.md)
 - [ScadaWeb read-only hardening](docs/scada/04-scadaweb-readonly-hardening.md)
 - [3D CHPP process simulation](docs/scada/05-3d-chpp-process-simulation.md)
+- [Release readiness assessment](docs/scada/06-release-readiness.md)
 - [Agent / contributor guide](CLAUDE.md)
 - [Security policy](SECURITY.md)
 

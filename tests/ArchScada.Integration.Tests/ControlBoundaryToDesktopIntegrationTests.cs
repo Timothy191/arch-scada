@@ -73,7 +73,8 @@ public class ControlBoundaryToDesktopIntegrationTests : IDisposable
             OperatorConfirmed = true,
             InterlocksSatisfied = true,
             InterlockIds = new[] { "ILK-CR101-LUBE", "ILK-CV101-RUN" },
-            CommunicationQuality = CommunicationQuality.Good
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromMilliseconds(500)
         };
 
         var result = await engine.ExecuteCommandAsync(request);
@@ -126,7 +127,8 @@ public class ControlBoundaryToDesktopIntegrationTests : IDisposable
             EquipmentId = "M-101",
             OperatorConfirmed = true,
             InterlocksSatisfied = true,
-            CommunicationQuality = CommunicationQuality.Good
+            CommunicationQuality = CommunicationQuality.Good,
+            LastTelemetryAge = TimeSpan.FromMilliseconds(500)
         };
 
         var result = await engine.ExecuteCommandAsync(request);

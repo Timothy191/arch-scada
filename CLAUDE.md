@@ -63,6 +63,29 @@ Useful flags:
 - `./verify-quality-gates.sh --skip-gui` — headless CI mode (skips Gate 6 Desktop OpenGL capture).
 - `./verify-quality-gates.sh --clean` — wipes `bin/` and `obj/` across the repository before running Gate 1.
 
+Behavioral contracts established during the `fix/remediate-onboarding-gaps` remediation:
+
+- **Control read-back**: `RealControlAdapter` reports `ControlExecutionStatus.Unconfirmed` when a device
+  writer is configured without read-back verification. `Success` is only reachable from the
+  `ITeleCommandDispatcher` path, which verifies the device actually moved.
+- **Cause & Effect matrix**: the deployment readiness gate loads and validates the matrix from disk; it no
+  longer certifies the in-memory factory defaults. A file that parses but rejects any rule fails the gate
+  (a silently missing interlock is worse than a visible load failure). Resolution order is explicit config →
+  `ARCHSCADA_CE_MATRIX_PATH` → repo `ArchScada/Config` → current directory → the user-writable AppData copy
+  last, so a stale local copy cannot shadow the tracked matrix.
+- **Audit chain**: verified unconditionally by the readiness gate, including against the `*.head` anchor, so
+  a deleted audit log fails instead of passing as "no findings". The anchor detects tail truncation and
+  deletion; it does not make the chain tamper-evident against a full-file rewrite.
+- **Backup producer**: `deploy/scripts/create-backup.sh` resolves the historian port from the running
+  container when neither `PGPORT` nor `ARCHSCADA_PGPORT` is set, and exits non-zero when a running historian
+  produces no dump. A clean exit means data is in the archive. It also archives the audit chain anchor
+  (`*.jsonl.head`); `verify-backup.sh` requires every `.sha256` sidecar and re-derives entry hashes through
+  `ArchScada.Desktop --verify-audit` when a supporting build exists (`ARCHSCADA_AUDIT_VERIFIER` overrides,
+  `--no-audit-verifier` opts out).
+- **MCP configuration**: `.mcp.json` is gitignored; `deploy/scripts/swarm_orchestrator.py` falls back to the
+  committed `.mcp.example.json` (env placeholders only). That example file, not `.mcp.json`, is the Security
+  department's owned path in `specialists_registry.yaml`.
+
 ## Architecture
 
 This is **Arch SCADA** — a fork and specialized adaptation of Rapid SCADA v6 customized for industrial coal handling & preparation plant (CHPP) monitoring and automation.
@@ -124,3 +147,8 @@ Custom target directories can be specified with `--prefix <dir>` (default `~/.lo
 - Follow conventional commits: `feat(...)`, `fix(...)`, `docs(...)`, `chore(...)`
 - Install the shared hooks once with `lefthook install`; install `gitleaks` to enable the staged-secret pre-commit check
 - Never commit credentials, secrets, or `.env*` files
+- `.gitleaks.toml` allowlists **exact secret values** of upstream Rapid SCADA literals, never whole paths or
+  file types. A rule's `paths` and `regexes` are ANDed, and the global allowlist matches the secret itself, not
+  the line — adding a path exemption there would blind the scan to a real credential committed in that file.
+- Record user-visible changes in `CHANGELOG.md` under `[Unreleased]`. Git tags continue the upstream Rapid SCADA
+  series (latest tag `v6.1.1`); Arch SCADA releases have not been tagged yet.

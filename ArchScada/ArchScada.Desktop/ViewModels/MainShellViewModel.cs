@@ -769,7 +769,11 @@ public partial class MainShellViewModel : ViewModelBase
     {
         var request = new ControlCommandRequest
         {
-            OperatorId = "HMI_OPERATOR",
+            // The audit trail is the accountability record, so a self-test entry must name the real
+            // signed-in principal instead of a synthetic operator that exists in no account list.
+            OperatorId = OperatorAuth.IsAuthenticated && !string.IsNullOrWhiteSpace(OperatorAuth.CurrentOperatorId)
+                ? OperatorAuth.CurrentOperatorId
+                : "HMI_SELFTEST",
             OperatorPermissions = new[] { "OPERATOR_SIM_TEST" },
             RequiredPermission = "OPERATOR_SIM_TEST",
             IsSessionActive = true,

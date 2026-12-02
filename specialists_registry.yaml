@@ -13,7 +13,7 @@
 #
 # effort_tier: light | standard | heavy  (reasoning/token budget hint for the worker)
 # memory_refs: ids from conductor/memory.md (M-01 .. M-09) injected into the brief
-# mcp_servers: keys that MUST exist in .mcp.json
+# mcp_servers: keys that MUST exist in .mcp.json (falls back to .mcp.example.json on a fresh clone)
 # precontext_facets: sections of `deliver_precontext.sh --json` rendered in the brief
 #                    (git | tracks | assets | openusd | mcp)
 
@@ -291,12 +291,12 @@ specialists:
     effort_tier: standard
     responsibilities:
       - ControlBoundary engine, adapters and audit logger review
-      - Secrets and token hygiene (.mcp.json uses env placeholders only)
+      - Secrets and token hygiene (MCP configuration carries env placeholders only)
       - Backup scripts, Postgres provisioning and systemd unit hardening
     owned_paths:
       - ArchScada/ArchScada.ControlBoundary/
       - tests/ArchScada.ControlBoundary.Tests/
-      - .mcp.json
+      - .mcp.example.json
       - deploy/systemd/
       - deploy/systemd-user/
       - deploy/scripts/create-backup.sh

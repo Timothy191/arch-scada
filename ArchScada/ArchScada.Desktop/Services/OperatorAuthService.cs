@@ -114,6 +114,17 @@ public partial class OperatorAuthService : ObservableObject
                 CurrentRole = first.Role;
                 IsAuthenticated = true;
             }
+            else
+            {
+                // The seeded accounts were just replaced by an empty configured set, so the identity
+                // the parameterless constructor adopted no longer exists. Holding it authenticated
+                // would grant an operator role to a principal that cannot be named in an audit record.
+                CurrentOperatorId = "viewer1";
+                CurrentDisplayName = "Control Room Read-Only Observer";
+                CurrentRole = OperatorRole.Viewer;
+                IsAuthenticated = false;
+                IsSessionLocked = false;
+            }
         }
     }
 

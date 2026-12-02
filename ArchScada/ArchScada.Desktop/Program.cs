@@ -22,6 +22,13 @@ sealed class Program
             return RunCliDeploymentVerificationAsync().GetAwaiter().GetResult();
         }
 
+        var auditVerifyIndex = Array.FindIndex(args, a => string.Equals(a, "--verify-audit", StringComparison.OrdinalIgnoreCase));
+        if (auditVerifyIndex >= 0)
+        {
+            var auditPath = auditVerifyIndex + 1 < args.Length ? args[auditVerifyIndex + 1] : null;
+            return AuditVerificationCli.Run(auditPath, Console.Out, Console.Error);
+        }
+
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

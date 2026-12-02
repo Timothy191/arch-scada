@@ -156,13 +156,21 @@ public sealed class RealControlAdapter : IControlAdapter
 
         var feedbackState = await _deviceWriter(request, rule, cancellationToken).ConfigureAwait(false);
 
+        // A bare write callback cannot prove the device moved. Reporting Success here would show the
+        // operator a confirmed command on evidence that only says "a value was sent"; only the
+        // tele-command dispatcher path read-back-verifies.
+        var unverifiedMessage =
+            $"Command {request.CommandType} was written to {request.EquipmentId} through a device writer " +
+            "with no read-back verification configured. Confirm the field state before treating this as executed.";
+
         return new ControlCommandResult
         {
             Accepted = true,
             ExecutedOnDevice = true,
             IsSimulated = false,
-            Status = ControlExecutionStatus.Success,
-            Message = $"Command {request.CommandType} executed on {request.EquipmentId}.",
+            Status = ControlExecutionStatus.Unconfirmed,
+            Message = unverifiedMessage,
+            FailureReason = unverifiedMessage,
             EquipmentFeedbackState = feedbackState,
             MatchedCauseAndEffectRuleId = rule.RuleId,
             CompletedAt = DateTimeOffset.UtcNow

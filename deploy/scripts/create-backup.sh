@@ -3,8 +3,9 @@
 # Arch SCADA - Automated Database & Configuration Backup Producer Script
 # ==============================================================================
 # Generates timestamped PostgreSQL dump (archscada_historian_<YYYYMMDD_HHMMSS>.sql.gz),
-# SQLite fallback database backup (if present), and control audit JSONL copy
-# (if present) with SHA-256 checksums in ${ARCHSCADA_BACKUP_DIR:-/var/backups/archscada}.
+# SQLite fallback database backup (if present), and control audit JSONL copy plus its chain anchor
+# (.head, if present) with SHA-256 checksums in ${ARCHSCADA_BACKUP_DIR:-/var/backups/archscada}.
+# The anchor is archived because it is the only evidence that detects a truncated audit tail.
 # Includes an isolated end-to-end --self-test mode validated by verify-backup.sh.
 #
 # Usage:
@@ -15,6 +16,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=deploy/scripts/audit-chain-fixture.sh
+source "${SCRIPT_DIR}/audit-chain-fixture.sh"
 BACKUP_DIR="${ARCHSCADA_BACKUP_DIR:-/var/backups/archscada}"
 DATA_DIR="${ARCHSCADA_DATA_DIR:-/var/lib/archscada}"
 LOG_DIR="${ARCHSCADA_LOG_DIR:-/var/log/archscada}"
@@ -42,6 +45,10 @@ EOF
 
 log_info() {
     printf '[%s] [INFO] %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$*"
+}
+
+log_warn() {
+    printf '[%s] [WARN] %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$*" >&2
 }
 
 log_error() {
@@ -133,14 +140,13 @@ EOSQLITE
     generate_checksum "${sqlite_db}"
     log_info "Generated mock SQLite backup: $(basename "${sqlite_db}") and $(basename "${sqlite_db}").sha256"
 
-    # 3. Mock control audit JSONL copy
+    # 3. Mock control audit JSONL copy, chained the way ControlAuditLogger writes it so the
+    #    verification pass in verify-backup.sh has something real to reject or accept.
     local audit_jsonl="${tmp_dir}/archscada_control_audit_${timestamp}.jsonl"
-    cat > "${audit_jsonl}" <<'EOJSONL'
-{"timestamp":"2026-11-17T07:30:00Z","event":"BACKUP_SELFTEST","operator":"system","action":"PRODUCE","status":"OK"}
-{"timestamp":"2026-11-17T07:30:01Z","event":"TELEMETRY_SNAP","operator":"system","action":"ARCHIVE","status":"OK"}
-EOJSONL
+    make_mock_chain "${audit_jsonl}" 2
     generate_checksum "${audit_jsonl}"
-    log_info "Generated mock control audit log: $(basename "${audit_jsonl}") and $(basename "${audit_jsonl}").sha256"
+    generate_checksum "${audit_jsonl}.head"
+    log_info "Generated mock control audit log: $(basename "${audit_jsonl}"), $(basename "${audit_jsonl}.head") and checksums"
 
     # 4. Locate verify-backup.sh
     local verify_script=""
@@ -156,7 +162,9 @@ EOJSONL
     fi
 
     log_info "Executing validation via ${verify_script} --backup-dir ${tmp_dir}"
-    "${verify_script}" --backup-dir "${tmp_dir}"
+    # The fixture chain is linked in shell, so its digests are not the ones ControlAuditLogger.ComputeHash
+    # produces; re-derivation is exercised by the C# tests and by verifying real archives instead.
+    "${verify_script}" --backup-dir "${tmp_dir}" --no-audit-verifier
 
     log_info "Backup producer self-test completed successfully."
 }
@@ -178,11 +186,27 @@ create_production_backup() {
     fi
 
     local pg_dumped=0
+
+    # provision-postgres.sh may place the historian on an alternate port. Without an explicit
+    # override, read the port the container actually publishes rather than guessing 5432, hitting an
+    # unrelated server, and skipping the dump.
+    if [[ -z "${PGPORT_WAS_SET}" && -z "${ARCHSCADA_PGPORT:-}" && "${pg_container_running}" -eq 1 ]] &&
+        command -v docker >/dev/null 2>&1; then
+        local published_port
+        published_port="$(docker port "${PG_CONTAINER}" 5432/tcp 2>/dev/null | head -n 1 | sed 's/.*://')"
+        if [[ -n "${published_port}" ]]; then
+            PGPORT="${published_port}"
+            log_info "Historian port resolved from container ${PG_CONTAINER}: ${PGPORT}"
+        fi
+    fi
+
+    local pg_err="${pg_tmp}.err"
     if command -v pg_dump >/dev/null 2>&1 && pg_isready -h "${PGHOST}" -p "${PGPORT}" >/dev/null 2>&1; then
         # Avoid hitting an unrelated server on default port 5432 when archscada-historian-pg is running
         if [[ -n "${PGHOST_WAS_SET}" || -n "${PGPORT_WAS_SET}" || -n "${ARCHSCADA_PGPORT:-}" || "${pg_container_running}" -eq 0 ]]; then
             log_info "Creating PostgreSQL dump for database '${PGDATABASE}' via host pg_dump (${PGHOST}:${PGPORT})"
-            if pg_dump -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}" --clean --if-exists > "${pg_tmp}" 2>/dev/null; then
+            if pg_dump -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" -d "${PGDATABASE}" --clean --if-exists > "${pg_tmp}" 2>"${pg_err}"; then
+                rm -f "${pg_err}"
                 gzip -9f "${pg_tmp}"
                 mv -f "${pg_tmp}.gz" "${pg_backup}"
                 generate_checksum "${pg_backup}"
@@ -190,8 +214,10 @@ create_production_backup() {
                 backed_up_any=1
                 pg_dumped=1
             else
-                rm -f "${pg_tmp}" "${pg_tmp}.gz"
-                log_info "Host pg_dump failed against ${PGHOST}:${PGPORT}; checking container fallback"
+                local dump_reason
+                dump_reason="$(tail -n 3 "${pg_err}" 2>/dev/null | tr '\n' ' ')"
+                rm -f "${pg_tmp}" "${pg_tmp}.gz" "${pg_err}"
+                log_warn "Host pg_dump failed against ${PGHOST}:${PGPORT}: ${dump_reason:-no diagnostics captured}; checking container fallback"
             fi
         fi
     fi
@@ -199,7 +225,8 @@ create_production_backup() {
     if (( pg_dumped == 0 )) && (( pg_container_running == 1 )); then
         if docker exec "${PG_CONTAINER}" pg_isready -U "${PGUSER}" -d "${PGDATABASE}" >/dev/null 2>&1; then
             log_info "Creating PostgreSQL dump for database '${PGDATABASE}' via docker exec ${PG_CONTAINER}"
-            if docker exec "${PG_CONTAINER}" pg_dump -U "${PGUSER}" -d "${PGDATABASE}" --clean --if-exists > "${pg_tmp}"; then
+            if docker exec "${PG_CONTAINER}" pg_dump -U "${PGUSER}" -d "${PGDATABASE}" --clean --if-exists > "${pg_tmp}" 2>"${pg_err}"; then
+                rm -f "${pg_err}"
                 gzip -9f "${pg_tmp}"
                 mv -f "${pg_tmp}.gz" "${pg_backup}"
                 generate_checksum "${pg_backup}"
@@ -207,15 +234,23 @@ create_production_backup() {
                 backed_up_any=1
                 pg_dumped=1
             else
-                rm -f "${pg_tmp}" "${pg_tmp}.gz"
-                log_error "docker exec pg_dump failed in container ${PG_CONTAINER}"
+                local container_dump_reason
+                container_dump_reason="$(tail -n 3 "${pg_err}" 2>/dev/null | tr '\n' ' ')"
+                rm -f "${pg_tmp}" "${pg_tmp}.gz" "${pg_err}"
+                log_error "docker exec pg_dump failed in container ${PG_CONTAINER}: ${container_dump_reason:-no diagnostics captured}"
                 return 1
             fi
         fi
     fi
 
     if (( pg_dumped == 0 )); then
-        log_info "Live PostgreSQL server not reachable at ${PGHOST}:${PGPORT} and container ${PG_CONTAINER} not running"
+        if (( pg_container_running == 1 )); then
+            # A running historian that produced nothing is a backup failure, not a soft path: the
+            # unit reports Result=success and the gap stays invisible until a restore is attempted.
+            log_error "Historian container ${PG_CONTAINER} is running but no PostgreSQL dump was produced (${PGHOST}:${PGPORT})"
+            return 1
+        fi
+        log_warn "No PostgreSQL data in this backup: ${PGHOST}:${PGPORT} is not reachable and container ${PG_CONTAINER} is not running"
     fi
 
     # 2. SQLite Fallback Database Backup (if present)
@@ -253,6 +288,14 @@ create_production_backup() {
             log_info "Found control audit log at ${src_audit}; copying to ${audit_backup}"
             cp "${src_audit}" "${audit_backup}"
             generate_checksum "${audit_backup}"
+            # The chain anchor is what makes tail truncation detectable off-host, so a backup without it
+            # can only prove the surviving prefix is self-consistent.
+            if [[ -f "${src_audit}.head" ]]; then
+                cp "${src_audit}.head" "${audit_backup}.head"
+                generate_checksum "${audit_backup}.head"
+            else
+                log_warn "Audit log ${src_audit} has no ${src_audit}.head anchor; this backup cannot detect tail truncation"
+            fi
             log_info "Control audit backup created: ${audit_backup}"
             break
         fi
