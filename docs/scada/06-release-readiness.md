@@ -19,7 +19,7 @@ gate suite is run on a protected host as the release record, the release gate sh
 | Backup + tamper-evident audit self-tests | PASS | producer/verifier self-tests, `--verify-deployment` 8/8 in 206 ms (Gate 4) |
 | ScadaWeb read-only security & DigitalTwin3D HTTP | PASS | 22/22 GLB endpoints, headless WebGL 0 page errors (Gate 5) |
 | Desktop GPU & performance budget | SKIPPED | `--skip-gui`; last GUI run 2026-12-01, figures in §6 |
-| GitHub Actions | FAIL (environment) | 4 runs, each 2 s, `runner_name=""`, `steps=0` |
+| GitHub Actions | FAIL (environment) | 5 runs, each 2–3 s, `runner_name=""`, `steps=0` |
 
 ## 2. Defects resolved in this cycle
 
