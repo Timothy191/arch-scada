@@ -175,7 +175,7 @@ specialists:
     effort_tier: standard
     responsibilities:
       - Regenerate ArchCoalPlant.usda whenever Plant3DSceneData.cs changes
-      - Keep 109 interactive nodes, LOD and operatingState variant sets intact
+      - Keep 108 interactive nodes, LOD and operatingState variant sets intact
       - openusd-mcp scene inspection and mesh export checks
     owned_paths:
       - ArchScada/Assets/3D/ArchCoalPlant.usda

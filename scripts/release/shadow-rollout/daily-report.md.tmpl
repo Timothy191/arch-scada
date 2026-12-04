@@ -1,0 +1,30 @@
+# Shadow Rollout Daily Report — {{DATE}}
+
+- Environment: {{ENVIRONMENT}}
+- Image digest: {{IMAGE_DIGEST}}
+- SKIP_MODE: shadow
+- OUTBOX_REQUIRED: true
+
+| Metric | Value |
+|---|---|
+| Operations observed today | {{OPS_TODAY}} |
+| Cumulative operations | {{OPS_TOTAL}} |
+| Classifications compared | {{COMPARED}} |
+| Mismatches | {{MISMATCHES}} |
+| Match rate | {{MATCH_RATE}} |
+| Halt count | {{HALTS}} |
+| Replay count | {{REPLAYS}} |
+| Audit p99 latency (ms) | {{AUDIT_P99_MS}} |
+| Alert noise (pages) | {{ALERT_PAGES}} |
+
+## Differences reviewed
+
+{{DIFFERENCES}}
+
+## Decision
+
+- [ ] Continue shadow window
+- [ ] Escalate unexplained classification
+- [ ] Stop and roll back to SKIP_MODE=off
+
+On-call: ____________________  Date: __________

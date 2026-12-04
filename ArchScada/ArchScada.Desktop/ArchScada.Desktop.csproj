@@ -31,6 +31,7 @@
     <PackageReference Include="SharpGLTF.Core" Version="1.0.7" />
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
     <PackageReference Include="ScottPlot.Avalonia" Version="5.1.59" />
+    <PackageReference Include="System.Composition.Hosting" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>

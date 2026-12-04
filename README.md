@@ -17,7 +17,7 @@ It combines a cross-platform **Avalonia UI / .NET 10** operator workstation, an 
 | `ArchScada.Unity` | 3D twin assets and PhysX simulation sources |
 | `ScadaCommon`, `ScadaServer`, `ScadaComm`, `ScadaWeb`, `ScadaAdmin` | Rapid SCADA foundation, processing, drivers, optional web UI and configuration tooling |
 
-The 22-model GLB baseline and 109 interactive nodes are defined once in
+The 22-model GLB baseline and 108 interactive nodes are defined once in
 `ArchScada/Assets/3D/assets.manifest.json` and enforced by the quality gates.
 
 ## Requirements
@@ -33,7 +33,7 @@ dotnet build Plant.sln -c Release -warnaserror
 dotnet test Plant.sln -c Release --no-build
 ```
 
-Run the full quality suite (Release build, 278 tests, 3D GLB/OpenUSD validation, backup and audit self-tests, read-only web security, headless WebGL, desktop GPU budgets):
+Run the full quality suite (Release build, 281 tests, 3D GLB/OpenUSD validation, backup and audit self-tests, read-only web security, headless WebGL, desktop GPU budgets):
 
 ```bash
 ./verify-quality-gates.sh            # includes Gate 6 desktop capture

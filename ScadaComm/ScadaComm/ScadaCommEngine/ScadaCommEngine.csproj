@@ -17,4 +17,8 @@
     <ProjectReference Include="..\ScadaCommCommon\ScadaCommCommon.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="System.Composition" Version="8.0.0" />
+  </ItemGroup>
+
 </Project>

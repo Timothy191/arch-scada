@@ -1,0 +1,11 @@
+# Pinned base image for billing-resilience runtime and build stages
+upstream_tag: python:3.11.18-alpine3.24
+digest: sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+python: 3.11.18
+libc: musl (Alpine 3.24)
+reason: >-
+  The Debian trixie libc 2.41 packages carry three HIGH advisories with no
+  published Debian fix. Alpine/musl removes that glibc surface. The full
+  billing_resilience test suite, including PostgreSQL adapter tests, was
+  executed on this musl base before adoption. The pinned digest prevents a
+  floating-tag rebuild from silently changing the runtime.

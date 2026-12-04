@@ -1,0 +1,13 @@
+# CAB packet SHA-256 manifest — verify with: sha256sum -c MANIFEST.sha256
+c7abc1a996080a38001e285c9c58c81d33c037931fe582d8627b36e89cb5b1d9  README.md
+1c2786bce84822973c5b23eb4810dad5568e4d94f6a4ffd7ec33a9421a100f51  signoff.md
+b2cac61e933e28b9224410e00331e0b2d16bf9b3738c35fcfaf20f637ceaf853  signoff-release-lead.md
+e16c3f003e9edc1a9f0752febe3c78f99ddf1e2ff7479bbc55bdd90f44320112  signoff-security.md
+df207d6804aa5958530455b788cb0a531f33fa8017fcaca2dc7f8b6880b8ded2  signoff-operations.md
+ca382e1e352646f052bc310a015826dde5e1a8ac816eae216f2476491608555e  signoff-consumer.md
+850349de857fdf93ad96a3fb16ff37e2e6da458ed70ddd802c13cc9b78ba9c7e  signoff-cab-chair.md
+34342be56afc22b9dcef910672cf2eebd7a1924126b926df051312d52920e18d  ../provenance-anchor.md
+7c9477f84f257777c2a9f5f2e6597fc119b872ef2419e89adcc89e623b60f4f1  ../risk-acceptance-template.md
+fc850b5251314c5ccdc25ed47e62f7e9cfc2543bf45eae0c32fde4f20a215df0  ../image-remediation.md
+d3a8b68aa7812cd3acc3983d33d673e9d710036b12ad215df83af470bc9fc0ea  ../go-no-go.md
+6ee79c785e95a12eae0870c5bb0a6d31f113df1cb5e4682c41080da3d868dfad  ../go-candidate.md

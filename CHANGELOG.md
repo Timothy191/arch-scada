@@ -25,7 +25,7 @@ series (`v6.1.x`).
 ## [Unreleased] — onboarding remediation (branches `fix/remediate-onboarding-gaps` → `master` → `fix/audit-chain-verification`, 2026-12-02)
 
 Verification baseline for this section: Release build with `-warnaserror` at 0 warnings / 0 errors,
-**278 tests passing** across 6 suites (was 230), and quality gates 1–5 green under
+**281 tests passing** across 6 suites (was 230), and quality gates 1–5 green under
 `./verify-quality-gates.sh --skip-gui` (Gate 6, the Desktop GPU budget, is skipped headless and was last
 run with the GUI on 2026-12-01 — see `docs/scada/06-release-readiness.md`).
 
@@ -51,7 +51,7 @@ run with the GUI on 2026-12-01 — see `docs/scada/06-release-readiness.md`).
   archived control log can be authenticated without the HMI. Covered by `AuditVerificationCliTests`.
 - `deploy/scripts/audit-chain-fixture.sh`: shared self-test fixture producing a chained audit log plus its
   anchor, used by both backup scripts.
-- `docs/scada/06-release-readiness.md`: measured release readiness assessment (build, 278 tests, coverage,
+- `docs/scada/06-release-readiness.md`: measured release readiness assessment (build, 281 tests, coverage,
   security scans, gate results, remaining items) linked from `README.md`.
 - This `CHANGELOG.md`.
 
@@ -115,7 +115,20 @@ run with the GUI on 2026-12-01 — see `docs/scada/06-release-readiness.md`).
   archived and checksummed, and a live log without one is reported.
 - Documentation test-count drift: `README.md`, `docs/scada/05-3d-chpp-process-simulation.md`,
   `ONBOARDING_INSIGHTS_REPORT.md`, and `docs/scada/onboarding-insights-and-stabilization.md` are
-  synchronized to the verified 278-test baseline.
+  synchronized to the verified 281-test baseline.
+- **Gate 1 could not pass from a clean restore.** `ScadaCommon.csproj` pinned `System.Composition`
+  `2.0.0` (nonexistent; NuGet resolved 5.0.0 and emitted 22 NU1603 warnings, fatal under
+  `-warnaserror`). Pinned to `8.0.0`, matching the rest of the solution, and documented the public
+  `SamplePlugin` members so the enforced XML-doc policy no longer reports CS1591.
+- **Unity tier did not compile.** Removed an 81-line duplicated `IGridReferenceProvider` implementation
+  emitted after the `GridSystem` namespace/class close, added the missing `ArchScada.DigitalTwin` /
+  `ArchScada.Unity` imports, and synchronized `BN-201`, `WP-301`, `CV-201`, `CV-202`, `CV-203`,
+  `CV-301`, and `CV-302` transforms in `ArchScadaSceneBuilder.cs` to `Plant3DSceneData.cs`.
+- **USD validator was host-specific and stale.** `UsdBridgeService` hardcoded `/home/tim/Projects/Plant`
+  paths and asserted 109 nodes. It now resolves the repository root (with `ARCHSCADA_REPO_ROOT`
+  override), regenerates into a temporary stage instead of rewriting the tracked one, validates the
+  108-node / 22-model baseline, selects the `pxr` interpreter via `OPENUSD_MCP_PYTHON` or the
+  documented uv install, and is exercised by `UsdSnapshotTests`.
 
 ## [6.1.1] — historical
 

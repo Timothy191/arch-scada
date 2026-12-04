@@ -55,7 +55,11 @@ run "pip-audit" "$WORK/venv/bin/pip-audit" --timeout 60
 run "SBOM generation" "$WORK/venv/bin/pip-audit" --timeout 60 --format cyclonedx-json --output "$WORK/sbom.json"
 
 if command -v gitleaks >/dev/null 2>&1; then
-    run "gitleaks" bash -c 'for p in billing_resilience tests/billing_resilience benchmarks deploy/migrations deploy/policy runbooks ci observability docs/billing-resilience; do gitleaks dir "$p" --no-banner --redact; done'
+    # Raw grype JSON embeds the public Python base-image GPG_KEY. Recursive
+    # base64 decoding turns that public value into a generic-api-key false
+    # positive. Disable decoding only for the scanner-evidence directory;
+    # source paths keep the default depth.
+    run "gitleaks" bash -c 'for p in billing_resilience tests/billing_resilience benchmarks deploy/migrations deploy/policy runbooks ci observability docs/billing-resilience; do if [ "$p" = docs/billing-resilience ]; then gitleaks dir "$p" --no-banner --redact --max-decode-depth=0; else gitleaks dir "$p" --no-banner --redact; fi; done'
 else
     note "gitleaks (binary not installed)"
 fi

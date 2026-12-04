@@ -6,7 +6,7 @@
 **Prepared by:** Cline (AI coding agent) — full hands-on onboarding execution  
 **Status:** Superseded snapshot
 
-> **Historical note.** This report describes the repository before the 22-GLB / 109-node baseline was fully enforced. The current verified state is **278 tests** (see `CHANGELOG.md` for the remediation that added 48 regression tests), **22 GLBs**, **109 interactive nodes**, and quality gates 1–5 green headless (Gate 6 needs a GPU session); see `docs/scada/06-release-readiness.md`; `ArchScada/Assets/3D/assets.manifest.json` is the authoritative 3D inventory.
+> **Historical note.** This report describes the repository before the 22-GLB / 109-node baseline was fully enforced. The current verified state is **281 tests** (see `CHANGELOG.md` for the remediation that added 48 regression tests), **22 GLBs**, **108 interactive nodes**, and quality gates 1–5 green headless (Gate 6 needs a GPU session); see `docs/scada/06-release-readiness.md`; `ArchScada/Assets/3D/assets.manifest.json` is the authoritative 3D inventory.
 
 ---
 
@@ -14,7 +14,7 @@
 
 This report documents a complete, hands-on onboarding of **Arch SCADA** — a hardened, offline-first industrial SCADA / 3D digital-twin platform for Coal Handling and Preparation Plants (CHPP), built as a .NET 10 / Avalonia UI fork of Rapid SCADA v6.
 
-**Bottom line:** Onboarding is **strong and well-documented**. The repository builds cleanly (0 warnings, 0 errors under `-warnaserror`), all **278/278 tests pass** (100%), and the 6-gate quality-verification suite is comprehensive. **The critical drift (24 GLB models / 111 nodes vs actual 22 / 109) has been fixed** — all tests, gates, code, and documentation are now synchronized to the 22/109 baseline. Secondary findings (uncommitted in-flight work now committed, documentation synchronized, master↔web GLB tier parity restored) are all resolved. Nothing blocks a new developer.
+**Bottom line:** Onboarding is **strong and well-documented**. The repository builds cleanly (0 warnings, 0 errors under `-warnaserror`), all **281/281 tests pass** (100%), and the 6-gate quality-verification suite is comprehensive. **The critical drift (24 GLB models / 111 nodes vs actual 22 / 108) has been fixed** — all tests, gates, code, and documentation are now synchronized to the 22/108 baseline. Secondary findings (uncommitted in-flight work now committed, documentation synchronized, master↔web GLB tier parity restored) are all resolved. Nothing blocks a new developer.
 
 ## 2. Onboarding Process Performed
 
@@ -29,7 +29,7 @@ This report documents a complete, hands-on onboarding of **Arch SCADA** — a ha
 | 7 | Execute specialist pre-context tooling | `bash deliver_precontext.sh` → live git/track/asset/OpenUSD/MCP inventory |
 | 8 | Review install & provisioning scripts | `install-local.sh`, `provision-postgres.sh`, backup scripts, systemd units |
 | 9 | Review quality-gate suite | `verify-quality-gates.sh` (6 gates), `build-all.sh` (13 solutions) |
-| 10 | Root-cause every test failure | All 5 failures trace to hard-coded 24/111 vs actual 22/109 |
+| 10 | Root-cause every test failure | All 5 failures trace to hard-coded 24/111 vs actual 22/108 |
 
 ## 3. Quantitative Metrics
 
@@ -123,7 +123,7 @@ Key constraints (`docs/scada/03`, `04`): **read-only-first** — monitoring work
 
 ## 6. Pain Points, Gaps & Risks (Evidence-Backed)
 
-### F-1 (P1 — blocks green CI): Test/gate/drift: 24 models / 111 nodes expected, 22 / 109 actual
+### F-1 (P1 — blocks green CI): Test/gate/drift: 24 models / 111 nodes expected, 22 / 108 actual
 
 **Evidence:** `dotnet test Plant.sln` — 5 failures, all in `ArchScada.Desktop.Tests`:
 1. `ThreeDSyncTests.ExportedWebGlbModels_MustMatchMasterCountAndStayUnderWebBudget` — asserts `webFiles.Count == 24` and `masterNames == webNames`; master has 22, web has 24 (web contains `overband_magnet_om101.glb`, `train_loadout_silo_tls401.glb` absent from master).

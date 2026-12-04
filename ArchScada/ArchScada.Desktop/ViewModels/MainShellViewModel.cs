@@ -50,18 +50,19 @@ public partial class MainShellViewModel : ViewModelBase
     public ObservableCollection<EquipmentItem> RomLoadoutEquipment { get; } = new();
     public ObservableCollection<string> Exported3DModels { get; } = new();
 
-    // 109-Node GA Explorer & Linked 3D Sub-Equipment (Equipment & Assets tab)
+    // 108-Node GA Explorer & Linked 3D Sub-Equipment (Equipment & Assets tab)
     public IReadOnlyList<string> AssetCategories { get; } = new[]
     {
-        "All (109)",
+        "All (108)",
         "Machines (18)",
         "Conveyors (11)",
-        "Sub-Equipment (69)",
+        "Sub-Equipment (68)",
         "Process Piping (11)"
     };
 
     [ObservableProperty]
-    public partial string SelectedAssetCategory { get; set; } = "All (109)";
+
+    public partial string SelectedAssetCategory { get; set; } = "All (108)";
 
     [ObservableProperty]
     public partial string AssetSearchQuery { get; set; } = string.Empty;
@@ -208,7 +209,7 @@ public partial class MainShellViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string GlbEngineSummaryText { get; set; } =
-        "22/22 glTF 2.0 PBR Models (5.06 MiB) · 109 Interactive Nodes (29 GA + 69 Sub-Equipment + 11 Pipes) · SharpGLTF + Split-Sum BRDF LUT + Karis HDR Bloom";
+        "22/22 glTF 2.0 PBR Models (5.06 MiB) · 108 Interactive Nodes (29 GA + 68 Sub-Equipment + 11 Pipes) · SharpGLTF + Split-Sum BRDF LUT + Karis HDR Bloom";
 
     public Unity3DEffectSettings UnityEffects { get; } = new();
 
@@ -605,7 +606,7 @@ public partial class MainShellViewModel : ViewModelBase
     private void RefreshFiltered3DAssets()
     {
         Filtered3DAssets.Clear();
-        string cat = SelectedAssetCategory ?? "All (104)";
+        string cat = SelectedAssetCategory ?? "All (108)";
         string q = (AssetSearchQuery ?? string.Empty).Trim();
 
         IEnumerable<Plant3DNode> source = cat switch

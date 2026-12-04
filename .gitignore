@@ -52,3 +52,6 @@ Library/
 # Runtime/MCP temp folders
 logs/
 temp/
+
+# Local agent workspace/plans
+.kilo/

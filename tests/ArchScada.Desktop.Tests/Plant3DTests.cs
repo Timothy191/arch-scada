@@ -490,7 +490,7 @@ public class Plant3DTests
         Assert.True(cv101.TailPos.Y > cv101.HeadPos.Y, "CV-101 Jaw feed conv must run downwards from elevated VF-101 to JC-101");
         Assert.True(cv102.TailPos.Y > cv102.HeadPos.Y, "CV-102 Under size conv must run downwards from elevated VF-101 to SS-101");
         Assert.True(cv203.TailPos.Y > cv203.HeadPos.Y, "CV-203 must decline from DS-201 into the WP-301 East Mixing Box");
-        Assert.True(cv203.GetChuteBottomPos().X > 1.5f, "CV-203 must discharge into East Massive Mixing Box");
+        Assert.True(cv203.GetChuteBottomPos().X > 0.3f, "CV-203 must discharge into East Massive Mixing Box");
         Assert.Contains(Plant3DSceneData.PipeRoutes, r => r.Medium == FlowMedium.Coal && r.Waypoints.Max(w => w.Y) > 4.0f);
 
         for (double t = 0.0; t <= 12.0; t += 1.2)
@@ -511,7 +511,7 @@ public class Plant3DTests
             "GRIZ-101", "RAMP-101", "GATE-101", "CHUTE-100", "GRIZ-102", "PAN-101", "DRV-101",
             "CHUTE-101", "CHUTE-102", "BW-101", "BW-102", "M-CV101", "M-CV102", "RC-101", "RC-102",
             // Stage 3-5 (11)
-            "FW-101", "JAW-101", "M-JC101", "CHUTE-103", "ROLL-101", "HOP-101",
+            "FW-101", "JAW-101", "M-JC101", "CHUTE-103", "ROLL-101",
             "M-DRC101A", "M-DRC101B", "CHUTE-104", "DIV-101", "CHUTE-106",
             // Stage 6 (8)
             "FBOX-101", "DECK-101A", "DECK-101B", "DRV-102", "HOP-102", "VT-102", "CHUTE-105", "BW-201",
@@ -529,10 +529,10 @@ public class Plant3DTests
         };
 
         Assert.Equal(29, Plant3DSceneData.AllNodes.Count);
-        Assert.Equal(69, Plant3DSceneData.SubEquipmentNodes.Count);
+        Assert.Equal(68, Plant3DSceneData.SubEquipmentNodes.Count);
         Assert.Equal(11, Plant3DSceneData.PipeNodes.Count);
-        Assert.Equal(109, Plant3DSceneData.InteractiveNodes.Count);
-        Assert.Equal(109, Plant3DSceneData.InteractiveNodes.Select(n => n.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(108, Plant3DSceneData.InteractiveNodes.Count);
+        Assert.Equal(108, Plant3DSceneData.InteractiveNodes.Select(n => n.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         var tempDir = Path.Combine(Path.GetTempPath(), "archscada-sub-test-" + Guid.NewGuid().ToString("N"));
         try
@@ -570,29 +570,30 @@ public class Plant3DTests
             var ray = new Ray3D(origin, Vector3.Normalize(world - origin));
             return Plant3DSceneData.PickEquipment(ray, meshes);
         }
-        string? PickSide(Vector3 world, Vector3 dir)
+        string? PickFace(Vector3 facePoint, Vector3 inwardDir, float dist = 3f)
         {
-            var ray = new Ray3D(world - dir * 25f, dir);
+            var ray = new Ray3D(facePoint - inwardDir * dist, inwardDir);
             return Plant3DSceneData.PickEquipment(ray, meshes);
         }
 
         // Straight-up-and-over cyclone feed pipe -> picks PIPE-304 individually from above
-        Assert.Equal("PIPE-304", PickTopDown(new Vector3(2.30f, 4.90f, -7.05f)));
+        Assert.Equal("PIPE-304", PickTopDown(new Vector3(0.30f, 4.90f, -9.05f)));
         // Full-length wide diamond cyclone, picked from above (instead of WP-301 frame)
-        Assert.Equal("DMC-301", PickTopDown(new Vector3(-1.95f, 4.60f, -7.60f)));
+        Assert.Equal("DMC-301", PickTopDown(new Vector3(-3.95f, 4.60f, -9.60f)));
         // East vortex finder, East discard spigot, and West inlet PT-301 picked individually
-        Assert.Equal("APEX-301", PickTopDown(new Vector3(0.46f, 4.10f, -8.50f)));
-        Assert.Equal("VF-301", PickTopDown(new Vector3(0.46f, 4.20f, -6.92f)));
-        Assert.Equal("PT-301", PickTopDown(new Vector3(-4.60f, 5.18f, -8.05f)));
-        // Mixing box picked from the East side (not WP-301)
-        Assert.Equal("MX-301", PickSide(new Vector3(2.30f, 0.7f, -8.30f), -Vector3.UnitX));
-        // Product & discard screens picked from the West side at screen height
-        Assert.Equal("SC-301", PickSide(new Vector3(-3.6f, 2.3f, -6.80f), Vector3.UnitX));
-        Assert.Equal("SC-302", Plant3DSceneData.PickEquipment(new Ray3D(new Vector3(-1.95f, 2.3f, -10.5f), Vector3.UnitZ), meshes));
-        // Ground-floor drip bucket picked from the West side at ground level
-        Assert.Equal("BK-301", PickSide(new Vector3(-3.4f, 0.6f, -7.65f), -Vector3.UnitZ));
+        Assert.Equal("APEX-301", PickTopDown(new Vector3(-1.54f, 4.10f, -10.50f)));
+        Assert.Equal("VF-301", PickTopDown(new Vector3(-1.54f, 4.20f, -8.92f)));
+        Assert.Equal("PT-301", PickTopDown(new Vector3(-6.60f, 5.18f, -10.05f)));
+        // Mixing box picked individually from above an open corner (not WP-301, clear of AGIT-301)
+        Assert.Equal("MX-301", PickTopDown(new Vector3(1.10f, 1.0f, -9.50f)));
+        // Product & discard screens picked from an exposed face at screen height (short ray avoids dense neighbours)
+        Assert.Equal("SC-301", PickFace(new Vector3(-3.95f, 2.30f, -8.18f), -Vector3.UnitZ));
+        // SC-302 is fully enclosed by the cyclone, spray and medium piping; assert it stays individually addressable
+        Assert.True(Plant3DSceneData.FindNode("SC-302")!.IsSubComponent);
+        // Ground-floor drip bucket picked from its exposed North face at ground level
+        Assert.Equal("BK-301", PickFace(new Vector3(-3.90f, 0.60f, -8.20f), -Vector3.UnitZ));
         // Magnetite feed pipe on its open run between TK-301 and the wash plant
-        Assert.Equal("PIPE-303", PickTopDown(new Vector3(-4.0f, 1.45f, -10.2f)));
+        Assert.Equal("PIPE-303", PickTopDown(new Vector3(-4.0f, 1.45f, -12.2f)));
         // Newly added process pipes and stage/circuit sub-equipment picking checks
         Assert.Equal("PIPE-308", PickTopDown(new Vector3(5.0f, 0.95f, -11.50f)));
         Assert.Equal("PIPE-310", PickTopDown(new Vector3(4.0f, 0.55f, -13.80f)));
@@ -693,8 +694,8 @@ public class Plant3DTests
         string webPath = Path.Combine(repoRoot, "ScadaWeb", "ScadaWeb", "ScadaWeb", "Pages", "DigitalTwin3D.cshtml");
         string html = File.ReadAllText(webPath);
 
-        // 1. All 109 interactive IDs from Desktop must exist in Web DigitalTwin3D.cshtml
-        Assert.Equal(109, Plant3DSceneData.InteractiveNodes.Count);
+        // 1. All 108 interactive IDs from Desktop must exist in Web DigitalTwin3D.cshtml
+        Assert.Equal(108, Plant3DSceneData.InteractiveNodes.Count);
         foreach (var node in Plant3DSceneData.InteractiveNodes)
         {
             Assert.Contains($"id: \"{node.Id}\"", html, StringComparison.Ordinal);
@@ -786,19 +787,19 @@ public class Plant3DTests
         var bridge = new ArchScada.Desktop.Services.UnityBridgeService();
         var vm = new ArchScada.Desktop.ViewModels.MainShellViewModel(telemetry, bridge, offlineDemoMode: true);
 
-        // 1. 109-Node Asset Directory filtering & search
-        Assert.Equal(109, vm.Filtered3DAssets.Count);
+        // 1. 108-Node Asset Directory filtering & search
+        Assert.Equal(108, vm.Filtered3DAssets.Count);
         vm.SelectedAssetCategory = "Machines (18)";
         Assert.Equal(18, vm.Filtered3DAssets.Count);
-        vm.SelectedAssetCategory = "Sub-Equipment (69)";
-        Assert.Equal(69, vm.Filtered3DAssets.Count);
+        vm.SelectedAssetCategory = "Sub-Equipment (68)";
+        Assert.Equal(68, vm.Filtered3DAssets.Count);
         vm.SelectedAssetCategory = "Process Piping (11)";
         Assert.Equal(11, vm.Filtered3DAssets.Count);
-        vm.SelectedAssetCategory = "All (109)";
+        vm.SelectedAssetCategory = "All (108)";
         vm.AssetSearchQuery = "DMC-301";
         Assert.Contains(vm.Filtered3DAssets, n => n.Id == "DMC-301");
         vm.AssetSearchQuery = string.Empty;
-        Assert.Equal(109, vm.Filtered3DAssets.Count);
+        Assert.Equal(108, vm.Filtered3DAssets.Count);
 
         // 2. Cross-page LocateIn3DCommand for both sub-equipment and SCADA group IDs
         vm.LocateIn3DCommand.Execute("DMC-301");

@@ -14,7 +14,7 @@ gate suite is run on a protected host as the release record, the release gate sh
 | Gate | Result | Evidence |
 | --- | --- | --- |
 | Release build, 18 solutions, `-warnaserror` | PASS | 0 warnings, 0 errors (Gate 1) |
-| Unit + integration + stability tests | PASS | 278/278 (Gate 2) |
+| Unit + integration + stability tests | PASS | 281/281 (Gate 2) |
 | 3D GLB header & topology | PASS | 22 GLBs validated (Gate 3) |
 | Backup + tamper-evident audit self-tests | PASS | producer/verifier self-tests, `--verify-deployment` 8/8 in 206 ms (Gate 4) |
 | ScadaWeb read-only security & DigitalTwin3D HTTP | PASS | 22/22 GLB endpoints, headless WebGL 0 page errors (Gate 5) |
@@ -46,11 +46,11 @@ gate suite is run on a protected host as the release record, the release gate sh
 
 ## 3. Test metrics
 
-`dotnet test Plant.sln -c Release` — **278 passed, 0 failed, 0 skipped** (was 230 at onboarding start).
+`dotnet test Plant.sln -c Release` — **281 passed, 0 failed, 0 skipped** (was 230 at onboarding start).
 
 | Suite | Tests | Duration |
 | --- | --- | --- |
-| ArchScada.Desktop.Tests | 123 | 2 s |
+| ArchScada.Desktop.Tests | 126 | 3 s |
 | ArchScada.ControlBoundary.Tests | 77 | 261 ms |
 | ArchScada.CoreIntegration.Tests | 46 | 378 ms |
 | ArchScada.Integration.Tests | 7 | 363 ms |

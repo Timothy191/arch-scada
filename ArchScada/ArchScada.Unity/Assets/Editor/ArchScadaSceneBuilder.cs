@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ArchScada.DigitalTwin;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -97,9 +98,9 @@ namespace ArchScada.Unity.Editor
             new EquipmentSpec("SS-101", "SC-102", "central_sizing_screen_ss101.glb", new Vector3(0.2f, 0f, 0.5f), Vector3.zero, Vector3.one, PrimitiveType.Cube, new Vector3(4.2f, 3.7f, 2.8f), false, Vector3.right, 60f),
 
             // Wash Plant Feed, Dense-Medium Module, Medium Recovery & Thickener
-            new EquipmentSpec("BN-201", "SL-601", "surge_bin_bn201.glb", new Vector3(11.8f, 0f, -0.8f), Vector3.zero, Vector3.one, PrimitiveType.Cylinder, new Vector3(2.9f, 3.8f, 2.9f)),
-            new EquipmentSpec("DS-201", "SC-102", "desliming_screen_ds201.glb", new Vector3(8.8f, 0f, -9.8f), new Vector3(0f, 180f, 0f), Vector3.one, PrimitiveType.Cube, new Vector3(3.4f, 2.8f, 2.5f), false, Vector3.right, 60f),
-            new EquipmentSpec("WP-301", "DM-301", "wash_plant_module_wp301.glb", new Vector3(-0.8f, 0f, -7.8f), Vector3.zero, Vector3.one, PrimitiveType.Cube, new Vector3(6.6f, 4.6f, 4.4f)),
+            new EquipmentSpec("BN-201", "SL-601", "surge_bin_bn201.glb", new Vector3(9.8f, 0f, -0.8f), Vector3.zero, Vector3.one, PrimitiveType.Cylinder, new Vector3(2.9f, 3.8f, 2.9f)),
+            new EquipmentSpec("DS-201", "SC-102", "desliming_screen_ds201.glb", new Vector3(9.8f, 0f, -9.8f), new Vector3(0f, 180f, 0f), Vector3.one, PrimitiveType.Cube, new Vector3(3.4f, 2.8f, 2.5f), false, Vector3.right, 60f),
+            new EquipmentSpec("WP-301", "DM-301", "wash_plant_module_wp301.glb", new Vector3(-2.8f, 0f, -9.8f), Vector3.zero, Vector3.one, PrimitiveType.Cube, new Vector3(6.6f, 4.6f, 4.4f)),
             new EquipmentSpec("MS-301", "MS-301", "magnetic_separator_ms301.glb", new Vector3(-1.6f, 0f, -11.4f), Vector3.zero, Vector3.one, PrimitiveType.Cylinder, new Vector3(1.8f, 1.8f, 1.8f), true, Vector3.right, 75f),
             new EquipmentSpec("TK-301", "TK-301", "magnetite_tank_tk301.glb", new Vector3(-5.4f, 0f, -12.0f), Vector3.zero, Vector3.one, PrimitiveType.Cylinder, new Vector3(2.9f, 3.4f, 2.9f)),
             new EquipmentSpec("TK-201", "TK-201", "thickener_tk201.glb", new Vector3(-1.2f, 0f, -15.8f), Vector3.zero, Vector3.one, PrimitiveType.Cylinder, new Vector3(5.6f, 2.4f, 5.6f), true, Vector3.up, 18f),
@@ -116,11 +117,11 @@ namespace ArchScada.Unity.Editor
             BuildConveyorSpec("CV-106", "CV-102", new Vector3(1.8f, 2.55f, -1.8f), new Vector3(-7.2f, 4.35f, -1.8f)),
             BuildConveyorSpec("CV-104", "CV-101", new Vector3(-6.3f, 0.80f, -0.4f), new Vector3(-1.9f, 4.20f, 0.15f)),
             BuildConveyorSpec("CV-105", "CV-102", new Vector3(-1.2f, 0.55f, 0.5f), new Vector3(2.8f, 1.15f, 2.2f)),
-            BuildConveyorSpec("CV-201", "CV-101", new Vector3(2.3f, 1.45f, 0.4f), new Vector3(10.6f, 4.25f, -0.8f)),
-            BuildConveyorSpec("CV-202", "CV-101", new Vector3(11.4f, 0.85f, -1.9f), new Vector3(9.6f, 3.95f, -8.6f)),
-            BuildConveyorSpec("CV-203", "DM-301", new Vector3(7.2f, 1.85f, -9.6f), new Vector3(2.6f, 3.65f, -8.1f)),
-            BuildConveyorSpec("CV-301", "CV-102", new Vector3(-4.2f, 2.10f, -6.8f), new Vector3(-8.8f, 2.65f, -5.4f)),
-            BuildConveyorSpec("CV-302", "CV-501", new Vector3(-4.4f, 2.05f, -8.4f), new Vector3(-9.6f, 2.55f, -8.2f))
+            BuildConveyorSpec("CV-201", "CV-101", new Vector3(2.3f, 1.45f, 0.4f), new Vector3(8.6f, 4.25f, -0.8f)),
+            BuildConveyorSpec("CV-202", "CV-101", new Vector3(9.4f, 0.85f, -1.9f), new Vector3(9.6f, 3.95f, -8.6f)),
+            BuildConveyorSpec("CV-203", "DM-301", new Vector3(5.0f, 2.15f, -11.5f), new Vector3(0.9f, 1.95f, -10.3f)),
+            BuildConveyorSpec("CV-301", "CV-102", new Vector3(-6.2f, 2.10f, -8.8f), new Vector3(-8.8f, 2.65f, -5.4f)),
+            BuildConveyorSpec("CV-302", "CV-501", new Vector3(-6.4f, 2.05f, -10.4f), new Vector3(-9.6f, 2.55f, -8.2f))
         };
 
         private static EquipmentSpec BuildConveyorSpec(string id, string scadaId, Vector3 tail, Vector3 head)
@@ -200,17 +201,37 @@ namespace ArchScada.Unity.Editor
         {
             var envRoot = new GameObject("Environment");
 
-            var pad = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            pad.name = "PlantGroundPad";
-            pad.transform.SetParent(envRoot.transform, false);
-            pad.transform.position = new Vector3(-2f, 0f, -2f);
-            pad.transform.localScale = new Vector3(4.2f, 1f, 4.2f);
+            // Create large continuous floor plane
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.name = "PlantGroundFloor";
+            floor.transform.SetParent(envRoot.transform, false);
+            floor.transform.position = Vector3.zero;
+            // Scale the floor to cover the entire plant area (~50x50 units based on equipment layout)
+            floor.transform.localScale = new Vector3(50f, 1f, 50f);
 
-            var padRenderer = pad.GetComponent<Renderer>();
+            // Add FloorTexture component for landscape mapping
+            var floorTexture = floor.AddComponent<FloorTexture>();
+            floorTexture.LandscapeTexture = Resources.Load<Texture2D>("Textures/landscape_default")
+                ?? (floorTexture.LandscapeTexture = new Texture2D(2, 2));
+            floorTexture.Tiling = new Vector2(20f, 20f);
+            floorTexture.Roughness = 0.7f;
+            floorTexture.Metalness = 0.1f;
+            floorTexture.BaseTint = new Color(0.95f, 0.95f, 0.95f);
+
+            // Add GridSystem component for alphanumeric reference overlay
+            var gridSystem = floor.AddComponent<GridSystem>();
+            gridSystem.Rows = 20;
+            gridSystem.Columns = 20;
+            gridSystem.CellSize = 5.0f;
+            gridSystem.Origin = Vector3.zero;
+            gridSystem.ShowLabels = true;
+
+            var padRenderer = floor.GetComponent<Renderer>();
             if (padRenderer != null)
             {
-                var mat = new Material(Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit"));
-                mat.color = new Color(0.11f, 0.14f, 0.18f, 1f);
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+                // Don't override the material - let FloorTexture component manage it
+                // Just ensure it's using the right shader
                 padRenderer.sharedMaterial = mat;
             }
 

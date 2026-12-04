@@ -1,6 +1,14 @@
 # billing_resilience 1.0.0 release checksums
-# Generated 2026-12-02T05:50:18Z
-# Wheel is distributed as an external release asset; filename recorded here.
-1a47a182246ac2d5088094900c5d6afe69e8c3e980bec1ba7e5fa0c396931ff2  billing_resilience-1.0.0-py3-none-any.whl
+# Generated 2026-12-02T06:59:32Z
+# External release assets cannot be re-hashed from this checkout; recorded for reference only.
+#   1a47a182246ac2d5088094900c5d6afe69e8c3e980bec1ba7e5fa0c396931ff2  billing_resilience-1.0.0-py3-none-any.whl
 873fde4576bde5ead01919b23dce89a8fd807d2db52d9480778d107ce92b8105  deploy/sbom.json
-sha256:438a6c022e06468e9de8576fe2bfd5a3f3ccfe3a7765fea57603eb32d56a1de3  docker-image:billing-resilience:phase3-release
+17c90ed1f50dd8e3465d4f53579398d2dc3b7db2f02a9ef0745f2d498a2759aa  deploy/base-image.lock
+c08aa21a6debea0e44a1f245b0dffdd073ab846132e5576c8c3516052dd967a4  deploy/Dockerfile
+601cf5d2789d92404eafc1df9a9702b2f27c7dcc7159d85ac6dcc436a8ce8c0b  deploy/provenance-anchor.txt
+#   sha256:7cdb157d378af119b42020ecc94f9e768b8bf771883d990179e0ee48199afef4  docker-image:billing-resilience:phase5-remediated
+847d6fec00eee59fd806d242884e6fd8e6f65df8c5566cc065ae7dcedc388916  scripts/release/scan-image.sh
+d34d6d43bb2db514f826ca87b4cd04fa997b950014ed7bb23011aff8d1864d19  scripts/release/rescan-and-verify.sh
+392bdba4770914c32ef998db62b07a02fe9173d89d512c2e9bf48da9fb418cbf  scripts/release/sign-artifacts.sh
+7c9477f84f257777c2a9f5f2e6597fc119b872ef2419e89adcc89e623b60f4f1  docs/billing-resilience/risk-acceptance-template.md
+2f302a7ca30f1ab16723a244526b9d83b3cb329bee7eb7e9fac5ab836a6635e8  docs/billing-resilience/evidence/grype-phase5-remediated.json

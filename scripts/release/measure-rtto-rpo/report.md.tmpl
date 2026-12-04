@@ -1,0 +1,18 @@
+# RTO/RPO Local Drill Report
+
+**Label: local drill — not production measurement.**
+
+| Field | Value |
+|---|---|
+| Drill date | {{DRILL_DATE}} |
+| Environment | {{ENVIRONMENT}} |
+| Seeded audit records | {{RECORDS}} |
+| Snapshot -> failure detection (RPO window) | {{RPO_SECONDS}} s ({{RPO_MINUTES}} min) |
+| Failure detection -> verified restore (RTO) | {{RTO_SECONDS}} s ({{RTO_MINUTES}} min) |
+| RTO target | <= 60 min |
+| RPO target | <= 15 min |
+| Result | {{RESULT}} |
+
+The post-snapshot marker row is expected to be absent after restore. The
+measured RPO window is the elapsed time between the last snapshot and failure
+detection; it is not a claim that production backups have this cadence.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "description": "Authoritative 3D asset baseline for Arch SCADA. The Exported/ and ExportedWeb/ tiers must contain exactly these GLB files, and the OpenUSD stage plus desktop/web twins must reference interactiveNodeCount nodes.",
-  "interactiveNodeCount": 109,
+  "interactiveNodeCount": 108,
   "usdStage": "ArchCoalPlant.usda",
   "models": [
     "central_sizing_screen_ss101.glb",

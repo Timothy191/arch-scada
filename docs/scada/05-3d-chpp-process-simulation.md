@@ -30,9 +30,9 @@ Coordinate convention: Right-handed glTF / OpenGL (`+X` = East, `-X` = West, `+Y
 | `JC-101` | Primary Jaw Crusher | Stage 3 — Jaw Crushing | `jaw_crusher_jc101.glb` | `(-13.8, 0.0, -0.6)` | `0°` | 3.1 m × 2.6 m × 3.0 m · CSS 110 mm · 315 kW* | **Direct PLC:** `CR101` (`10.10.1.11:502` · Cnl `101–103`) |
 | `DRC-101` | Double Roller Crusher & Surge Hopper | Stage 4 — Double Roll Crushing | `double_roll_crusher_drc101.glb` | `(-7.2, 0.0, -0.6)` | `0°` | 2.8 m × 2.4 m × 3.2 m · Ø 760 mm toothed rolls · 160 kW* | **Direct PLC:** `DRC101` (`10.10.1.16:502` · Cnl `151–153`) |
 | `SS-101` | Central Multi-Deck Sizing Screen | Stage 6 — Central Sizing Screen | `central_sizing_screen_ss101.glb` | `(0.2, 0.0, 0.5)` | `0°` | 4.4 m × 2.8 m × 3.7 m · `50 / 6 mm`* decks · 55 kW* | **Direct PLC:** `SC102` (`10.10.1.12:502` · Cnl `111–112`) |
-| `BN-201` | Plant Feed Surge Bin | Wash Plant & Medium Recovery | `surge_bin_bn201.glb` | `(11.8, 0.0, -0.8)` | `0°` | 3.0 m × 3.0 m × 3.9 m · 60 t surge | **Direct PLC:** `CV_DRY` (`10.10.1.17:502` · Cnl `166`) |
-| `DS-201` | Desliming Screen & Vibro Feeder | Wash Plant & Medium Recovery | `desliming_screen_ds201.glb` | `(8.8, 0.0, -9.8)` | `180°` | 3.5 m × 2.4 m × 2.8 m · `0.5 mm`* wedge-wire · 45 kW* | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `312–313`) |
-| `WP-301` | Dense-Medium Wash Plant, Cyclone, Dewatering Screen, Control Room & MCC | Wash Plant & Medium Recovery | `wash_plant_module_wp301.glb` | `(-0.8, 0.0, -7.8)` | `0°` | 6.8 m × 4.4 m × 4.7 m module · SG 1.52 · 315 kW* | **Direct PLC:** `TK301/DMC` (`10.10.3.31:502` · Cnl `301–305`) |
+| `BN-201` | Plant Feed Surge Bin | Wash Plant & Medium Recovery | `surge_bin_bn201.glb` | `(9.8, 0.0, -0.8)` | `0°` | 3.0 m × 3.0 m × 3.9 m · 60 t surge | **Direct PLC:** `CV_DRY` (`10.10.1.17:502` · Cnl `166`) |
+| `DS-201` | Desliming Screen & Vibro Feeder | Wash Plant & Medium Recovery | `desliming_screen_ds201.glb` | `(9.8, 0.0, -9.8)` | `180°` | 3.5 m × 2.4 m × 2.8 m · `0.5 mm`* wedge-wire · 45 kW* | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `312–313`) |
+| `WP-301` | Dense-Medium Wash Plant, Cyclone, Dewatering Screen, Control Room & MCC | Wash Plant & Medium Recovery | `wash_plant_module_wp301.glb` | `(-2.8, 0.0, -9.8)` | `0°` | 6.8 m × 4.4 m × 4.7 m module · SG 1.52 · 315 kW* | **Direct PLC:** `TK301/DMC` (`10.10.3.31:502` · Cnl `301–305`) |
 | `MS-301` | Wet-Drum Magnetic Separator (Macsep) | Wash Plant & Medium Recovery | `magnetic_separator_ms301.glb` | `(-1.6, 0.0, -11.4)` | `0°` | 2.2 m × 1.8 m × 2.0 m · 96.4% recovery · 76.8 kW* | **Direct PLC:** `TK301` (`10.10.3.31:502` · Cnl `303`) |
 | `TK-301` | Magnetite Medium Tank | Wash Plant & Medium Recovery | `magnetite_tank_tk301.glb` | `(-5.4, 0.0, -12.0)` | `0°` | Ø 2.9 m × 3.4 m · SG 1.52 · 32 kW* | **Direct PLC:** `TK301` (`10.10.3.31:502` · Cnl `301–302`) |
 | `TK-201` | High-Rate Thickener | Wash Plant & Medium Recovery | `thickener_tk201.glb` | `(-1.2, 0.0, -15.8)` | `0°` | Ø 5.7 m × 2.6 m · 87.4% water recovery · 92 kW* | **Direct PLC:** `TK201` (`10.10.2.21:502` · Cnl `201–203`) |
@@ -56,11 +56,11 @@ Coordinate convention: Right-handed glTF / OpenGL (`+X` = East, `-X` = West, `+Y
 | `CV-106` | `Oversize conv` | `SS-101` (Curved `+50 mm` chute) | `(1.8, 2.55, -1.8)` | `(-7.2, 4.35, -1.8)` | `3.25` | `DRC-101` (Surge Hopper) | `900 mm` | `45.0` | `ScreenOversize` (`+50 mm`) | **Direct PLC:** `CV_DRY` (`10.10.1.17:502` · Cnl `164`) |
 | `CV-104` | `Sizing screen feed conv` | `DRC-101` + `CV-103` Transfer | `(-6.3, 0.80, -0.4)` | `(-1.9, 4.20, 0.15)` | `3.35` | `SS-101` (Dual Feed Box #2) | `1200 mm` | `75.0` | `CrushedRoll` (`<50 mm`) | **Direct PLC:** `CV_DRY` (`10.10.1.17:502` · Cnl `162`) |
 | `CV-105` | `Fines conv under the sizing screen` | `SS-101` (Underpan `<6 mm`) | `(-1.2, 0.55, 0.5)` | `(2.8, 1.15, 2.2)` | `0.45` | Configurable Fines Dest.* | `900 mm` | `30.0` | `SizedFines` (`<6 mm`) | **Direct PLC:** `CV_DRY` (`10.10.1.17:502` · Cnl `163`) |
-| `CV-201` | `Plant feed conv` | `SS-101` (Middle deck `6–50 mm`) | `(2.3, 1.45, 0.4)` | `(10.6, 4.25, -0.8)` | `3.35` | `BN-201` (Surge Bin) | `1200 mm` | `132.0` | `PlantFeed` (`6–50 mm`) | **Direct PLC:** `CV_DRY` (`10.10.1.17:502` · Cnl `165`) |
-| `CV-202` | `Desliming screen feed` | `BN-201` (Bottom gate) | `(11.4, 0.85, -1.9)` | `(9.6, 3.95, -8.6)` | `2.85` | `DS-201` (Desliming Screen) | `1200 mm` | `110.0` | `PlantFeed` (`6–50 mm`) | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `311`) |
-| `CV-203` | `Cyclone feed conv` | `DS-201` (Washed `+0.5 mm`) | `(7.2, 1.85, -9.6)` | `(2.6, 3.65, -8.1)` | `2.85` | `WP-301` (Mixing Box) | `1200 mm` | `90.0` | `DeslimedCoal` (`+0.5 mm`) | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `314`) |
-| `CV-301` | `Product conv` | `WP-301` (Clean Coal Dewatering) | `(-4.2, 2.10, -6.8)` | `(-8.8, 2.65, -5.4)` | `1.35` | `SP-301` (Clean Stockpile) | `900 mm` | `75.0` | `CleanProduct` | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `315`) |
-| `CV-302` | `discard conv` | `WP-301` (Refuse Dewatering) | `(-4.4, 2.05, -8.4)` | `(-9.6, 2.55, -8.2)` | `1.20` | `SP-302` (Discard Stockpile) | `900 mm` | `74.5` | `RefuseDiscard` | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `316`) |
+| `CV-201` | `Plant feed conv` | `SS-101` (Middle deck `6–50 mm`) | `(2.3, 1.45, 0.4)` | `(8.6, 4.25, -0.8)` | `3.35` | `BN-201` (Surge Bin) | `1200 mm` | `132.0` | `PlantFeed` (`6–50 mm`) | **Direct PLC:** `CV_DRY` (`10.10.1.17:502` · Cnl `165`) |
+| `CV-202` | `Desliming screen feed` | `BN-201` (Bottom gate) | `(9.4, 0.85, -1.9)` | `(9.6, 3.95, -8.6)` | `2.85` | `DS-201` (Desliming Screen) | `1200 mm` | `110.0` | `PlantFeed` (`6–50 mm`) | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `311`) |
+| `CV-203` | `Cyclone feed conv` | `DS-201` (Washed `+0.5 mm`) | `(5.0, 2.15, -11.5)` | `(0.9, 1.95, -10.3)` | `2.85` | `WP-301` (Mixing Box) | `1200 mm` | `90.0` | `DeslimedCoal` (`+0.5 mm`) | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `314`) |
+| `CV-301` | `Product conv` | `WP-301` (Clean Coal Dewatering) | `(-6.2, 2.10, -8.8)` | `(-8.8, 2.65, -5.4)` | `1.35` | `SP-301` (Clean Stockpile) | `900 mm` | `75.0` | `CleanProduct` | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `315`) |
+| `CV-302` | `discard conv` | `WP-301` (Refuse Dewatering) | `(-6.4, 2.05, -10.4)` | `(-9.6, 2.55, -8.2)` | `1.20` | `SP-302` (Discard Stockpile) | `900 mm` | `74.5` | `RefuseDiscard` | **Direct PLC:** `DS_WASH` (`10.10.3.32:502` · Cnl `316`) |
 
 ---
 
@@ -119,7 +119,7 @@ flowchart LR
 
 ## 5. GLB Asset Inventory & Measured GPU Memory Footprint
 
-All 22 active GA binary glTF 2.0 (`.glb`) models in `ArchScada/Assets/3D/Exported/` are procedurally generated by `ArchScada/Assets/3D/Blender/generate_plant_assets.py` (Blender 5.2.2 LTS, 1-segment bevel LOD) and parsed at startup by `GlbMeshLoader.cs`. The authoritative model list, tier parity and 109-node baseline live in `ArchScada/Assets/3D/assets.manifest.json` and are enforced by Gate 3 and `swarm_orchestrator.py --validate`.
+All 22 active GA binary glTF 2.0 (`.glb`) models in `ArchScada/Assets/3D/Exported/` are procedurally generated by `ArchScada/Assets/3D/Blender/generate_plant_assets.py` (Blender 5.2.2 LTS, 1-segment bevel LOD) and parsed at startup by `GlbMeshLoader.cs`. The authoritative model list, tier parity and 108-node baseline live in `ArchScada/Assets/3D/assets.manifest.json` and are enforced by Gate 3 and `swarm_orchestrator.py --validate`.
 
 The table below is the original 16-model measured GPU-footprint snapshot (2026-11), retained for size comparison; the manifest supersedes it for inventory:
 
@@ -164,7 +164,7 @@ Because `Projects/ArchCoalPlant/BaseXML/` (`Obj.xml`, `Device.xml`, `Cnl.xml`) a
 - **GPU VRAM Footprint**: `6.44 MiB` (`6,748,412 B`) static VBO/EBO buffers + batched static `_conveyorStructureMesh` and `_pipesMesh`.
 - **Per-Frame Simulation CPU Cost**: `36.22 µs/frame` (`0.036 ms` — `<0.25%` of a 30 FPS / 60 FPS frame budget) for 16-pass fixed-point `EvaluateProcessFlows` + `ComputeLoaderPose`.
 - **Managed Heap Footprint**: `32.73 MiB` (`34,315,816 B`) one-time mesh cache allocation; zero per-frame VBO re-uploads; lifecycle-aware `DispatcherTimer` stops automatically when the 3D tab is hidden; triangle-stride LOD (`stride 6` above 12k indices) protects headless software fallback.
-- **Automated Test Suite (`dotnet test Plant.sln -c Release -warnaserror`)**: **0 warnings, 0 errors, 278/278 tests passing** (`ArchScada.Desktop.Tests`: 123/123, `ArchScada.ControlBoundary.Tests`: 77/77, `ArchScada.CoreIntegration.Tests`: 46/46, `ArchScada.Integration.Tests`: 7/7, `ScadaReport.Tests`: 14/14, `ScadaCommon.Tests`: 11/11).
+- **Automated Test Suite (`dotnet test Plant.sln -c Release -warnaserror`)**: **0 warnings, 0 errors, 281/281 tests passing** (`ArchScada.Desktop.Tests`: 126/126, `ArchScada.ControlBoundary.Tests`: 77/77, `ArchScada.CoreIntegration.Tests`: 46/46, `ArchScada.Integration.Tests`: 7/7, `ScadaReport.Tests`: 14/14, `ScadaCommon.Tests`: 11/11).
 - **Multi-Angle Visual Inspection**: 8 live GPU HMI screenshots captured via `--capture-3d-views` confirming GA alignment, grounded trestles (`Y = 0`), continuous enclosed transfer chutes, loader ramp clearance, dual-stream convergence at `SS-101`, and prominent `SIMULATED DEMO TELEMETRY · READ-ONLY (No PLC Write)` provenance badges.
 
 ---

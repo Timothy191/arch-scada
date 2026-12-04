@@ -1,6 +1,7 @@
 
 using System;
 using System.Collections.Generic;
+using ArchScada.DigitalTwin;
 using UnityEngine;
 
 namespace ArchScada.Unity
@@ -131,6 +132,13 @@ namespace ArchScada.Unity
 
         private readonly Dictionary<string, EquipmentBinding> _bindingLookup = new Dictionary<string, EquipmentBinding>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Transform> _cameraLookup = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Dictionary mapping grid reference identifiers to associated content data.
+        /// Content can be any object: equipment annotations, URLs, metadata, etc.
+        /// Key format: alphanumeric grid reference (e.g., "A1", "R5", "Z12")
+        /// </summary>
+        private readonly Dictionary<string, object> _gridReferenceContent = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
         #endregion
 
@@ -429,6 +437,77 @@ namespace ArchScada.Unity
                     _cameraLookup[preset.presetName.Trim()] = preset.anchorTransform;
                 }
             }
+        }
+
+        #endregion
+
+        #region Grid Reference Content Management
+
+        /// <summary>
+        /// Associates content data with a grid reference identifier.
+        /// The content can be retrieved later using the same grid reference.
+        /// </summary>
+        /// <param name="gridReference">The alphanumeric grid reference (e.g., "A1", "R5", "Z12").</param>
+        /// <param name="content">The content object to associate (e.g., annotation data, URL, equipment metadata).</param>
+        public void SetGridReferenceContent(string gridReference, object content)
+        {
+            if (string.IsNullOrWhiteSpace(gridReference)) return;
+
+            var normalizedRef = gridReference.Trim();
+            _gridReferenceContent[normalizedRef] = content;
+
+            Debug.Log($"[PlantDigitalTwinController] Set grid reference content: {normalizedRef}");
+        }
+
+        /// <summary>
+        /// Retrieves content data associated with a grid reference identifier.
+        /// </summary>
+        /// <param name="gridReference">The alphanumeric grid reference (e.g., "A1", "R5", "Z12").</param>
+        /// <returns>The associated content object, or null if not found.</returns>
+        public object GetGridReferenceContent(string gridReference)
+        {
+            if (string.IsNullOrWhiteSpace(gridReference)) return null;
+
+            var normalizedRef = gridReference.Trim();
+            if (_gridReferenceContent.TryGetValue(normalizedRef, out var content))
+            {
+                return content;
+            }
+
+            // Also check if a GridSystem component exists in the scene and try to get its cell content
+            var gridSystem = FindObjectOfType<GridSystem>();
+            if (gridSystem != null)
+            {
+                var cell = gridSystem.GetCellByReference(normalizedRef);
+                if (cell != null)
+                {
+                    return cell.AssociatedContent;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Clears the content association for a grid reference identifier.
+        /// </summary>
+        /// <param name="gridReference">The alphanumeric grid reference to clear.</param>
+        public void ClearGridReferenceContent(string gridReference)
+        {
+            if (string.IsNullOrWhiteSpace(gridReference)) return;
+
+            _gridReferenceContent.Remove(gridReference.Trim());
+
+            Debug.Log($"[PlantDigitalTwinController] Cleared grid reference content: {gridReference}");
+        }
+
+        /// <summary>
+        /// Gets all grid reference content entries.
+        /// </summary>
+        /// <returns>Dictionary of all grid reference to content mappings.</returns>
+        public Dictionary<string, object> GetAllGridReferenceContent()
+        {
+            return new Dictionary<string, object>(_gridReferenceContent);
         }
 
         #endregion

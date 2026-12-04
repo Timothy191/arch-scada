@@ -1,0 +1,14 @@
+Consumer kit smoke test — 2026-12-02
+
+pytest:
+.                                                                        [100%]
+1 passed in 0.01s
+
+sign-contract.sh:
+filled_contract=/tmp/br-consumer-stub/consumer-contract-filled.md
+contract_sha256=27866cf53298f3b631245d309f52bfb5aa6654e60a7d95aec4ffb5534aeb2cce
+integration_test_sha256=5b3b6212c1d7555ce652444d7e54984197aa3726d731549d00eb8a899ac3619b
+signature=UNSIGNED — consumer owner must sign
+
+The throwaway stub lived in /tmp and is not committed. No consumer signature
+was created.
