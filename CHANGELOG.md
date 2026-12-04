@@ -25,9 +25,15 @@ series (`v6.1.x`).
 ## [Unreleased] — onboarding remediation (branches `fix/remediate-onboarding-gaps` → `master` → `fix/audit-chain-verification`, 2026-12-02)
 
 Verification baseline for this section: Release build with `-warnaserror` at 0 warnings / 0 errors,
-**281 tests passing** across 6 suites (was 230), and quality gates 1–5 green under
-`./verify-quality-gates.sh --skip-gui` (Gate 6, the Desktop GPU budget, is skipped headless and was last
-run with the GUI on 2026-12-01 — see `docs/scada/06-release-readiness.md`).
+**281 tests passing** across 6 suites (was 230), and all six quality gates green — Gates 1–5 headless and
+Gate 6 (Desktop GPU budget) re-run with the GUI on 2026-12-04
+(see `docs/scada/06-release-readiness.md`).
+
+### Fixed
+
+- **2026-12-04**: `ArchScada.Unity`'s `ProjectVersion.txt` pinned the real editor version 2022.3.40f1 to a
+  fabricated revision hash (`f2a0f6a0b1c2`); corrected to the genuine revision `cbdda657d2f0` from Unity's
+  release API, so Unity Hub no longer treats the pin as a mismatched install.
 
 ### Added
 

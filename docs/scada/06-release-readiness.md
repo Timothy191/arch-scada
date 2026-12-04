@@ -18,7 +18,8 @@ gate suite is run on a protected host as the release record, the release gate sh
 | 3D GLB header & topology | PASS | 22 GLBs validated (Gate 3) |
 | Backup + tamper-evident audit self-tests | PASS | producer/verifier self-tests, `--verify-deployment` 8/8 in 206 ms (Gate 4) |
 | ScadaWeb read-only security & DigitalTwin3D HTTP | PASS | 22/22 GLB endpoints, headless WebGL 0 page errors (Gate 5) |
-| Desktop GPU & performance budget | SKIPPED | `--skip-gui`; last GUI run 2026-12-01, figures in §6 |
+| Desktop GPU & performance budget | PASS | re-run 2026-12-04 with GUI on this host: 8 captures, hardware-accelerated, cold GLB load 46.68 ms, flow/pose 9.78 µs/frame, 80 draw calls (figures in §6) |
+| Unity 2022.3.40f1 semantic compile | BLOCKED (environment) | matching editor installed and checksum-verified 2026-12-04, but activation fails: the Unity Personal entitlement expired (`LicenseGroupOfflineValidityPeriodIsExpired`) and no Hub session token exists to refresh it — sign in to Unity Hub, then re-run the batchmode compile |
 | GitHub Actions | FAIL (environment) | 5 runs, each 2–3 s, `runner_name=""`, `steps=0` |
 
 ## 2. Defects resolved in this cycle
@@ -102,10 +103,16 @@ Reproduce: `dotnet test Plant.sln -c Release --collect:"XPlat Code Coverage" --r
 From this cycle (measured): readiness verification 8 checks in 206 ms; PLC simulator self-test 170 ms;
 audit self-test appends plus anchor writes in tens of ms; gitleaks history scan 3m0s over 2.54 GB.
 
-From the last Gate 6 hardware run (2026-12-01, Wayland/EGL, `IsHardwareAccelerated: true`) — **not re-run in
-this cycle because Gate 6 was skipped**, so treat as prior evidence: cold parse of 22 GLBs 100.08 ms, static
-GPU buffers 6.44 MiB, per-frame simulation cost 36.22 µs, managed mesh-cache heap 32.73 MiB, zero per-frame
-VBO re-uploads.
+Gate 6 re-run 2026-12-04 (X11, `DISPLAY=:0`, Release build of `b4475db45`): `PNGs=8, IsHardwareAccelerated=True,
+ColdGlbLoadMs=46.68, FlowAndPoseMicrosPerFrame=9.78, LastFrameDrawCalls=80` — gate PASS. The 2026-12-01 run
+(cold parse of 22 GLBs 100.08 ms, static GPU buffers 6.44 MiB, per-frame simulation cost 36.22 µs, managed
+mesh-cache heap 32.73 MiB, zero per-frame VBO re-uploads) remains as prior deeper-trace evidence.
+
+Unity semantic-compile status: the `ProjectVersion.txt` revision was a fabricated hash (`f2a0f6a0b1c2`);
+corrected 2026-12-04 to the real `2022.3.40f1` revision `cbdda657d2f0` (verified against Unity's release API).
+Unity 2022.3.40f1 was installed from the official tarball (MD5 `7e0f5ea8009ec38fb80b7d43f311656c`, matches the
+API integrity field) to `~/Unity/Hub/Editor/2022.3.40f1`. The batchmode compile cannot run until the editor is
+activated — see the gate table.
 
 ## 7. Remaining non-blocking items
 
@@ -116,7 +123,7 @@ VBO re-uploads.
 | P2 | Silo mass balance omits the seconds-per-hour factor, over-driving level change ~36× per 2.5 s tick | `ArchScada/ArchScada.Desktop/Services/CoupledPlantProcessModel.cs:148` | Fix the units with a bounded-level regression test |
 | P3 | Synchronous historian write reads stdout fully before stderr and relies on a `WaitForExit(5000)` that can be reached only after both reads | `ArchScada/ArchScada.CoreIntegration/SqliteHistorianStore.cs:378-386` | Read both streams concurrently (as the async path at :334 does) to avoid pipe-buffer deadlock |
 | P3 | `ReadOnlyHardeningMiddleware` has no unit coverage: ScadaWeb is not in `Plant.sln`, so the collector never sees it | `ScadaWeb/ScadaWeb/` | Add a ScadaWeb test project, or accept HTTP-gate-only evidence and say so in `docs/scada/04-…` |
-| P3 | Two gate invocations are conditional on binaries existing and silently no-op otherwise; Gate 6 is always skipped in CI | `verify-quality-gates.sh:220-227` | Fail when the binary is expected but absent; record GPU evidence separately |
+| P3 | Two gate invocations are conditional on binaries existing and silently no-op otherwise; Gate 6 is always skipped in CI (it passes when run with a display, as on 2026-12-04) | `verify-quality-gates.sh:220-227` | Fail when the binary is expected but absent; record GPU evidence separately |
 | P3 | `deploy/systemd/*` reference `/opt/archscada`, which `install-local.sh` never creates (it installs to `~/.local/share/archscada`) | `deploy/systemd/`, `deploy/scripts/install-local.sh:8` | Either ship a system-wide install mode or drop the system units |
 | P3 | `install-local.sh:126-128` installs `provision-postgres.sh` whose `REPO_ROOT` derivation is invalid outside the repo | `deploy/scripts/provision-postgres.sh` | Resolve paths relative to the installed prefix |
 | P1 (ops) | GitHub Actions jobs never allocate a runner: 4 consecutive runs failed in ~2 s with 0 steps | account-level, not repo | Restore hosted minutes, then re-run CI on the release commit |
@@ -139,7 +146,7 @@ VBO re-uploads.
 
 1. Restore CI runner capacity (or record `./verify-quality-gates.sh` output on the release host as the
    evidence artifact) and get one green run on the release commit.
-2. Run Gate 6 with the GUI enabled on target hardware to refresh the performance figures in §6.
+2. ~~Run Gate 6 with the GUI enabled on target hardware~~ — done 2026-12-04 on this host, gate PASS (§6).
 3. Protect `master` and require the CI check before merge.
 4. Decide the disposition of the `billing_resilience` tree and the two `0.0.0.0` containers.
 5. Fix the P2 items in §7 or record them as accepted for `v6.2.0` with owner and date.
